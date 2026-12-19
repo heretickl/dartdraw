@@ -74,6 +74,9 @@ var DD_CASUAL_EN = {
   change: 'CHANGE',
   back: 'Back',
   settings: 'Settings',
+  help: 'Help',
+  tipsAgain: 'Show tips again',
+  tipsReset: 'Tips will show again',
 
   /* the opening bull */
   bullOne: 'One dart each',
@@ -162,6 +165,7 @@ var DD_CASUAL_EN = {
 
   /* player accounts: the login and account screens (account.js) and the logged-in home (app.js) */
   accTag: 'SCORING',
+  lang: 'en',
   langGroup: 'Language / Bahasa',
   langEN: 'EN',
   langBM: 'BM',

@@ -431,3 +431,20 @@
 .dds:not(.wide) .cturnp .ttl{font-size:24px;padding-bottom:6px}
 .dds:not(.wide) .cturnp .slot{height:74px}
 .dds:not(.wide) .crow>div,.dds:not(.wide) .crow .dt,.dds:not(.wide) .crow .num{min-height:62px}
+
+/* Help (spec 2026-12-20-scoring-help-design.md): the ? sits left of the gear; a header with it has equal side columns,
+   so the title stays centred; on the slim sideways header the title shortens instead of the buttons. */
+.dds-hd .helpq{font:700 38px/1 var(--bar);color:#fff}
+.dds-hd.hq{grid-template-columns:130px minmax(0,1fr) 130px}
+.dds.wide>.dds-hd.hq{grid-template-columns:130px minmax(0,1fr) 130px}
+.dds:not(.wide) .dds-hd.hq{grid-template-columns:162px minmax(0,1fr) 162px}
+.dds-hd.slim.hq{grid-template-columns:84px minmax(0,1fr) 174px}
+.dds-hd.hq .rt{min-width:0}
+.dds-hd.hq .ttl{min-width:0}
+.dds-hd.hq .t3{overflow:hidden;text-overflow:ellipsis}
+.pop .helpl{display:block;margin:14px auto 0;min-height:64px;padding:0 18px;color:#35a7ff;font:700 22px var(--man);text-decoration:underline;text-underline-offset:4px}
+.pop .two.helprow{margin-top:10px}
+.dds-hd .helpq{flex:none}
+/* match over: the MATCH OVER pill and the ? share the right side */
+.dds.sumv:not(.wide) .dds-hd.hq{grid-template-columns:110px minmax(0,1fr) 250px}
+.dds.wide.sumv>.dds-hd.hq{grid-template-columns:120px minmax(0,1fr) 270px}

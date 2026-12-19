@@ -9,7 +9,7 @@ const { execFileSync } = require('child_process');
 // to a system font.
 const ROOT = path.join(__dirname, '..');
 const OUT = path.join(ROOT, 'scoring_app', 'casual-play.html');
-const LOCAL = ['scoring.css', 'casual.css', 'i18n/casual.en.js', 'match-engine.js', 'scoring-model.js', 'scoring-screens.js', 'casual.js'];
+const LOCAL = ['scoring.css', 'casual.css', 'help.css', 'i18n/casual.en.js', 'match-engine.js', 'scoring-model.js', 'scoring-screens.js', 'i18n/help.en.js', 'help.js', 'casual.js'];
 
 test('the single file is what the build makes from scoring_app/ (run npm run build-casual-single)', () => {
   const out = execFileSync(process.execPath, [path.join(ROOT, 'scripts', 'build-casual-single.js'), '--check'], { encoding: 'utf8' });

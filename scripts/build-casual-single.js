@@ -13,7 +13,7 @@ const dir = path.join(__dirname, '..', 'scoring_app');
 const out = path.join(dir, 'casual-play.html');
 const check = process.argv.includes('--check');
 const read = (f) => fs.readFileSync(path.join(dir, f), 'utf8').trim();
-const SITE_ONLY = ['account.css', 'i18n/casual.ms.js', 'net.js', 'account.js', 'scorecard.css', 'friends.css', 'opponent.js', 'scorecard.js', 'app.js'];
+const SITE_ONLY = ['account.css', 'i18n/casual.ms.js', 'i18n/help.ms.js', 'net.js', 'account.js', 'scorecard.css', 'friends.css', 'opponent.js', 'scorecard.js', 'app.js'];
 const BOOT = /<script>DDApp\.boot\([^\n]*<\/script>/;
 const GUEST_START = `<script>
   (function () {

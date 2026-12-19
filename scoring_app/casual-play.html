@@ -443,6 +443,23 @@
 .dds:not(.wide) .cturnp .ttl{font-size:24px;padding-bottom:6px}
 .dds:not(.wide) .cturnp .slot{height:74px}
 .dds:not(.wide) .crow>div,.dds:not(.wide) .crow .dt,.dds:not(.wide) .crow .num{min-height:62px}
+
+/* Help (spec 2026-12-20-scoring-help-design.md): the ? sits left of the gear; a header with it has equal side columns,
+   so the title stays centred; on the slim sideways header the title shortens instead of the buttons. */
+.dds-hd .helpq{font:700 38px/1 var(--bar);color:#fff}
+.dds-hd.hq{grid-template-columns:130px minmax(0,1fr) 130px}
+.dds.wide>.dds-hd.hq{grid-template-columns:130px minmax(0,1fr) 130px}
+.dds:not(.wide) .dds-hd.hq{grid-template-columns:162px minmax(0,1fr) 162px}
+.dds-hd.slim.hq{grid-template-columns:84px minmax(0,1fr) 174px}
+.dds-hd.hq .rt{min-width:0}
+.dds-hd.hq .ttl{min-width:0}
+.dds-hd.hq .t3{overflow:hidden;text-overflow:ellipsis}
+.pop .helpl{display:block;margin:14px auto 0;min-height:64px;padding:0 18px;color:#35a7ff;font:700 22px var(--man);text-decoration:underline;text-underline-offset:4px}
+.pop .two.helprow{margin-top:10px}
+.dds-hd .helpq{flex:none}
+/* match over: the MATCH OVER pill and the ? share the right side */
+.dds.sumv:not(.wide) .dds-hd.hq{grid-template-columns:110px minmax(0,1fr) 250px}
+.dds.wide.sumv>.dds-hd.hq{grid-template-columns:120px minmax(0,1fr) 270px}
 </style>
 <style>
 /* Casual play: the page and the setup screen (CSetup). The scoring screens' look is scoring.css. */
@@ -510,6 +527,42 @@ body{overscroll-behavior:none}
 .dds.cs.csw.cw .games .opt{height:84px}.dds.cs.csw.cw .bests .opt{height:70px}
 .dds.cs.csw h3.lh{margin:6px 8px 6px}
 .dds.cs.csw .legs{gap:6px}
+</style>
+<style>
+/* Help sheet and first-time tips (help.js). They sit on the page, above the zoomed game screen (.dds), so the game
+   never changes size. The sheet fits the window; only its body scrolls. */
+.ddh{position:fixed;inset:0;z-index:1000;display:flex;align-items:flex-end;justify-content:center;font-family:Manrope,'Segoe UI',sans-serif;color:#fff}
+.ddh-veil{position:absolute;inset:0;background:rgba(0,0,0,.62)}
+.ddh-sheet{position:relative;width:100%;max-width:560px;max-height:88vh;max-height:88dvh;display:flex;flex-direction:column;background:#141821;border:1px solid #2a3140;border-bottom:none;border-radius:18px 18px 0 0;box-shadow:0 -8px 30px rgba(0,0,0,.5);padding-bottom:env(safe-area-inset-bottom,0)}
+@media (min-height:600px) and (min-width:700px){.ddh{align-items:center}.ddh-sheet{border-radius:18px;border-bottom:1px solid #2a3140;max-height:80vh;max-height:80dvh}}
+.ddh-top{flex:none;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 8px 6px 16px;border-bottom:1px solid #232a37;min-height:56px}
+.ddh-h{margin:0;font:700 22px/1.1 'Barlow Semi Condensed',sans-serif;letter-spacing:.04em;text-transform:uppercase}
+.ddh button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.ddh-x{width:48px;height:48px;font-size:22px;border-radius:12px;flex:none}
+.ddh-back{min-height:48px;padding:0 10px 0 0;font-size:16px;font-weight:700;color:#35a7ff}
+.ddh-body{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:12px 16px 18px}
+.ddh-q{width:100%;box-sizing:border-box;height:48px;padding:0 14px;border-radius:12px;border:1px solid #2f3747;background:#0d1016;color:#fff;font:inherit;font-size:16px;margin-bottom:10px}
+.ddh-q::placeholder{color:#8a93a3}
+.ddh-list{display:flex;flex-direction:column;gap:6px}
+.ddh-row{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:50px;padding:10px 14px;border-radius:12px;background:#1b212d;text-align:left;font-size:16px;font-weight:600}
+.ddh-row b{color:#8a93a3;font-size:22px;font-weight:400}
+.ddh-row.lead{background:#173352;border:1px solid #35a7ff}
+.ddh-none{color:#b9c0cc;font-size:15px;margin:10px 2px}
+.ddh-topic h2{margin:2px 0 10px;font:700 24px/1.15 'Barlow Semi Condensed',sans-serif;letter-spacing:.02em}
+.ddh-topic p{margin:0 0 10px;font-size:16px;line-height:1.45;color:#dfe4ec}
+.ddh-topic p.step{padding-left:4px}
+.ddh-rel{display:flex;flex-wrap:wrap;align-items:center;gap:2px 16px}
+.ddh-rel span{color:#8a93a3}
+.ddh-rel .link{color:#35a7ff;font-weight:700;min-height:44px;padding:0 2px;text-decoration:underline;text-underline-offset:3px}
+.ddh-kept{color:#8a93a3!important;font-size:14px!important;margin-top:14px!important}
+
+/* First-time tip: a small bubble on the page, kept off the keys (it sits at the top of the window). */
+.ddh-tip{position:fixed;left:50%;top:calc(12px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:990;width:min(440px,calc(100vw - 24px));box-sizing:border-box;background:#173352;border:1px solid #35a7ff;border-radius:14px;padding:12px 14px;color:#fff;font-family:Manrope,'Segoe UI',sans-serif;box-shadow:0 8px 26px rgba(0,0,0,.5)}
+.ddh-tip p{margin:0 0 8px;font-size:15px;line-height:1.4}
+.ddh-tip .row{display:flex;gap:8px;justify-content:flex-end}
+.ddh-tip button{font:inherit;font-size:15px;font-weight:700;min-height:44px;padding:0 14px;border-radius:10px;border:0;cursor:pointer}
+.ddh-got{background:#35a7ff;color:#04111f}
+.ddh-more{background:transparent;color:#fff;border:1px solid #5b6b82!important}
 </style>
 </head>
 <body>
@@ -591,6 +644,9 @@ var DD_CASUAL_EN = {
   change: 'CHANGE',
   back: 'Back',
   settings: 'Settings',
+  help: 'Help',
+  tipsAgain: 'Show tips again',
+  tipsReset: 'Tips will show again',
 
   /* the opening bull */
   bullOne: 'One dart each',
@@ -679,6 +735,7 @@ var DD_CASUAL_EN = {
 
   /* player accounts: the login and account screens (account.js) and the logged-in home (app.js) */
   accTag: 'SCORING',
+  lang: 'en',
   langGroup: 'Language / Bahasa',
   langEN: 'EN',
   langBM: 'BM',
@@ -1806,12 +1863,21 @@ if (typeof module === 'object' && module.exports) module.exports = DD_CASUAL_EN;
     var ttl = slim ? '<div class="ttl"><div class="t1">' + esc([h.title, h.line3 || h.line2].filter(Boolean).join(' · ')) + '</div></div>'
       : '<div class="ttl"><div class="t1">' + esc(h.title) + '</div><div class="t2">' + esc(h.line2) + '</div>'
       + (h.line3 ? '<div class="t3">' + esc(h.line3) + '</div>' : '') + '</div>';
-    return '<header class="dds-hd' + (slim ? ' slim' : '') + '">'
+    return '<header class="dds-hd' + (slim ? ' slim' : '') + (o.onHelp ? ' hq' : '') + '">'
       + '<button class="ic back"' + act('back') + ' aria-label="' + esc(o.words.back) + '">' + ICON.back + '</button>'
       + ttl
       + '<div class="rt">' + (o.pill ? '<span class="pill">' + esc(o.pill) + '</span>' : '')
+      + helpQ(o)
       + '<button class="ic gear"' + act('gear') + ' aria-label="' + esc(o.words.settings) + '">' + ICON.gear + '</button></div>'
       + '</header>';
+  }
+
+  /* The ? that opens Help (spec 2026-12-20-scoring-help-design.md): only where the page passes opts.onHelp. */
+  function helpQ(o) {
+    return o.onHelp ? '<button class="ic helpq"' + act('help') + ' aria-label="' + esc(o.words.help) + '">?</button>' : '';
+  }
+  function helpLink(o) {
+    return o.onHelp ? '<button class="link helpl"' + act('help') + '>' + esc(o.words.help) + '</button>' : '';
   }
 
   function cardScore(v, s) {
@@ -1915,14 +1981,14 @@ if (typeof module === 'object' && module.exports) module.exports = DD_CASUAL_EN;
     return pop(s, '<span class="pill won">' + esc(fmt(w.legWon, { n: v.leg + 1 })) + '</span>'
       + '<div class="who">' + esc(up(v.sides[s].name)) + '</div><div class="sub">' + esc(w.checkedOut) + '</div>'
       + '<div class="big">' + p.score + '</div><h2>' + esc(w.whichDart) + '</h2><div class="fds">' + btns + '</div>'
-      + '<button class="ghost"' + act('cancel') + '>' + esc(w.notCheckout) + '</button>', 'finish');
+      + '<button class="ghost"' + act('cancel') + '>' + esc(w.notCheckout) + '</button>' + helpLink(o), 'finish');
   }
 
   function bustAsk(v, o) {
     var s = v.throwing, w = o.words;
     return pop(s, '<h2>' + esc(w.bustTitle) + '</h2><p>' + esc(fmt(w.bustText, { name: v.sides[s].name, left: v.sides[s].left, score: o.asked })) + '</p>'
       + '<div class="two"><button class="dk"' + act('cancel') + '>' + esc(w.cancel) + '</button>'
-      + '<button class="red"' + act('confirmBust') + '>' + esc(w.bustYes) + '</button></div>', 'bustq');
+      + '<button class="red"' + act('confirmBust') + '>' + esc(w.bustYes) + '</button></div>' + helpLink(o), 'bustq');
   }
 
   /* ---------- darts ---------- */
@@ -2154,7 +2220,7 @@ if (typeof module === 'object' && module.exports) module.exports = DD_CASUAL_EN;
       }).join('');
       return pop(f.side, '<div class="eyebrow">' + esc(eyebrow) + '</div><h2>' + esc(w.editTitleDarts) + '</h2><div class="slots">' + slots + '</div>'
         + '<div class="ekeys">' + keys + '<button class="key miss"' + act('miss') + '>' + esc(w.miss) + '</button></div>' + foot
-        + '<div class="two"><button class="dk"' + act('closeEdit') + '>' + esc(w.cancel) + '</button><button class="blue"' + act('editGo') + (cur.length ? '' : ' disabled') + '>' + esc(w.changeTurn) + '</button></div>', 'edit');
+        + '<div class="two"><button class="dk"' + act('closeEdit') + '>' + esc(w.cancel) + '</button><button class="blue"' + act('editGo') + (cur.length ? '' : ' disabled') + '>' + esc(w.changeTurn) + '</button></div>' + helpLink(o), 'edit');
     }
     var typed = o.typed || '';
     var from = f.t.bust ? w.bust : f.t.scored;
@@ -2164,7 +2230,7 @@ if (typeof module === 'object' && module.exports) module.exports = DD_CASUAL_EN;
       + '<div class="epad">' + [1, 2, 3, 4, 5, 6, 7, 8, 9].map(digit).join('') + '<button class="k"' + act('del') + '>' + ICON.del + '</button>' + digit(0)
       + '<button class="k bust"' + act('editBust') + '>' + esc(w.bust) + '</button></div>'
       + '<div class="two"><button class="dk"' + act('closeEdit') + '>' + esc(w.cancel) + '</button><button class="' + (f.side === 'a' ? 'blue' : 'goldb') + '"' + act('editGo') + (typed ? '' : ' disabled') + '>'
-      + esc(fmt(w.changeTo, { v: typed || '' })) + '</button></div>', 'edit');
+      + esc(fmt(w.changeTo, { v: typed || '' })) + '</button></div>' + helpLink(o), 'edit');
   }
 
   /* ---------- settings ---------- */
@@ -2177,6 +2243,8 @@ if (typeof module === 'object' && module.exports) module.exports = DD_CASUAL_EN;
       }).join('') + '</div>'
       + '<div class="optrow"><span>' + esc(w.hints) + '</span><button class="tog' + (o.hints ? ' on' : '') + '"' + act('hints') + '>' + esc(o.hints ? w.on : w.off) + '</button></div>'
       + (o.gearButtons || []).map(function (b, i) { return '<button class="dk wide"' + act('gearBtn', i) + '>' + esc(b.label) + '</button>'; }).join('')
+      + (o.onHelp ? '<div class="two helprow"><button class="dk"' + act('help') + '>' + esc(w.help) + '</button>'
+        + (o.onTipsAgain ? '<button class="dk"' + act('tipsAgain') + '>' + esc(o.tipsDone ? w.tipsReset : w.tipsAgain) + '</button>' : '') + '</div>' : '')
       + '<button class="blue wide"' + act('closePop') + '>' + esc(w.done) + '</button>', 'gearp');
   }
 
@@ -2266,7 +2334,7 @@ if (typeof module === 'object' && module.exports) module.exports = DD_CASUAL_EN;
     // the summary keeps the full header (MATCH OVER) on a phone on its side; the turns list has the slim one
     var head = !cw ? header(hd) : turnsOpen ? header(hd, true) : v.winner ? header(hd) : '';
     if (v.winner && !(p && (p.kind === 'turns' || p.kind === 'edit'))) {
-      head = head.replace(/<div class="rt">[\s\S]*?<\/div><\/header>$/, '<div class="rt"><span class="pill over">' + esc(o.words.matchOver) + '</span></div></header>');
+      head = head.replace(/<div class="rt">[\s\S]*?<\/div><\/header>$/, '<div class="rt"><span class="pill over">' + esc(o.words.matchOver) + '</span>' + helpQ(o) + '</div></header>');
     }
     var compact = !wide && v.ask === 'turn' && v.game === 'x01' && (o.mode || 'total') === 'darts' && !(p && (p.kind === 'turns' || p.kind === 'edit'));
     return '<div class="dds' + (v.throwing ? ' throw-' + v.throwing : '') + (v.game ? ' g-' + v.game : '') + (compact ? ' compact' : '') + (wide ? ' wide' : '') + (cw ? ' cw' : '') + (turnsOpen ? ' turnsv' : v.winner ? ' sumv' : (v.ask === 'turn' && !v.winner ? ' play' : '')) + '">' + head + body + pops + '</div>';
@@ -2336,6 +2404,20 @@ if (typeof module === 'object' && module.exports) module.exports = DD_CASUAL_EN;
       if (ui.popup && (ui.popup.kind === 'turns' || ui.popup.kind === 'edit')) o.turns = match.legTurns(ui.popup.leg);
       root.innerHTML = render(v, o);
       fit(root.firstChild);
+      if (opts.onDraw) opts.onDraw({ key: screenKey(), midTurn: ui.cur.length > 0 || ui.typed !== '', popup: ui.popup ? ui.popup.kind : null });
+    }
+    /* Which screen is showing, for Help's topic and the first-time tips. A pop-up wins over the screen under it. */
+    function screenKey() {
+      var v = match.view(), p = ui.popup;
+      if (p && p.kind === 'gear') return 'settings';
+      if (p && (p.kind === 'turns' || p.kind === 'edit')) return p.kind;
+      if (v.pending) return 'checkout';
+      if (v.askBust) return 'bust';
+      if (v.winner) return 'over';
+      if (v.ask === 'bull') return 'bull';
+      if (v.ask === 'choice') return 'choice';
+      if (v.game === 'cricket') return 'cricket';
+      return mode === 'darts' ? 'easy' : 'normal';
     }
     function changed(before) {
       if (match.events().length !== before && opts.onChange) opts.onChange(match);
@@ -2357,9 +2439,12 @@ if (typeof module === 'object' && module.exports) module.exports = DD_CASUAL_EN;
     }
 
     function handle(a, val) {
+      // Help opens over the screen and changes nothing in it: no redraw, the typed total and keyed darts stay.
+      if (a === 'help') { if (opts.onHelp) opts.onHelp(screenKey()); return; }
       var before = match.events().length, v = match.view(), editing = ui.popup && ui.popup.kind === 'edit';
       ui.err = null;
       switch (a) {
+        case 'tipsAgain': ui.tipsDone = true; if (opts.onTipsAgain) opts.onTipsAgain(); break;
         case 'digit':
           if ((ui.typed + val).length <= 3 && Number(ui.typed + val) <= 180) ui.typed = ui.typed === '0' ? String(val) : ui.typed + val;
           break;
@@ -2398,7 +2483,7 @@ if (typeof module === 'object' && module.exports) module.exports = DD_CASUAL_EN;
           else ui.popup.error = r.code;
           break;
         }
-        case 'gear': ui.popup = { kind: 'gear' }; break;
+        case 'gear': ui.popup = { kind: 'gear' }; ui.tipsDone = false; break;
         case 'gearBtn': ui.popup = { kind: 'confirm', i: Number(val) }; break;
         case 'gearYes': {
           var btn = (opts.gearButtons || [])[ui.popup && ui.popup.i];
@@ -2442,6 +2527,7 @@ if (typeof module === 'object' && module.exports) module.exports = DD_CASUAL_EN;
     if (typeof document !== 'undefined' && document.addEventListener) {
       document.addEventListener('keydown', function onKey(ev) {
         if (gone()) { document.removeEventListener('keydown', onKey); return; }
+        if (opts.paused && opts.paused()) return;   // Help is open over the screen
         var t = ev.target, tag = t && t.tagName ? String(t.tagName).toLowerCase() : '';
         if (tag === 'input' || tag === 'textarea' || ev.ctrlKey || ev.metaKey || ev.altKey) return;
         var a = keyAct(ev.key);
@@ -2470,6 +2556,312 @@ if (typeof module === 'object' && module.exports) module.exports = DD_CASUAL_EN;
 
   return { esc: esc, fmt: fmt, render: render, mount: mount, fit: fit, isWide: isWide, isCompactWide: isCompactWide, turnsPerPage: turnsPerPage, dartName: dartName, QUICK: QUICK, ICON: ICON, other: other };
 });
+</script>
+<script>
+/* The scoring app's Help topics and first-time tips, in English (spec docs/superpowers/specs/2026-12-20-scoring-help-design.md).
+   Bahasa Malaysia is help.ms.js with the same keys, topic ids and related ids. A body line that starts "1. " is a step.
+   Topics marked accounts: true show only when this site has player accounts. */
+var DD_HELP_EN = {
+  ui: {
+    open: 'Help',
+    close: 'Close',
+    allTopics: 'All topics',
+    search: 'Search help',
+    noResults: 'Nothing matches that. Try another word.',
+    related: 'Related',
+    gameKept: 'Your game is kept. Close Help to carry on.',
+    gotIt: 'Got it',
+    moreHelp: 'More help',
+    help: 'Help',
+    tipsAgain: 'Show tips again',
+    tipsReset: 'Tips will show again'
+  },
+  topics: [
+    { id: 'first', title: 'Your first game', related: ['setup', 'normal', 'easy'], body: [
+      '1. Type both players’ names.',
+      '2. Pick a game: 501, Cricket or Choice (a mix of both).',
+      '3. Pick how many legs: best of 1, 3, 5, 7 or 9.',
+      '4. Tap START GAME.',
+      '5. Each player throws one dart at the bull. Tap who was closest; they start leg 1.',
+      '6. After each turn, enter the score and tap ENTER.',
+      '7. When someone wins enough legs, you’ll see the match summary. Tap REMATCH to play again.'
+    ] },
+    { id: 'setup', title: 'Setting up a game', related: ['first', 'choice', 'bull'], body: [
+      'Type a name for each player. Player 1 is blue, Player 2 is gold.',
+      '501: each player starts on 501 and must finish on a double.',
+      'Cricket: close 20 to 15 and the bull, and score points on numbers your opponent hasn’t closed.',
+      'Choice: each leg is 501 or Cricket, set below the best-of buttons.',
+      'Best of: the first to win more than half the legs wins the match.'
+    ] },
+    { id: 'bull', title: 'The bull throw', related: ['first', 'choice'], body: [
+      'Before leg 1, each player throws one dart at the bull.',
+      'Tap the player who was closest. They throw first in leg 1.',
+      'After that, players take turns to start each leg.'
+    ] },
+    { id: 'normal', title: 'Scoring a turn total (Normal mode)', related: ['easy', 'bust', 'fix'], body: [
+      '1. Type what the player scored with three darts, then tap ENTER.',
+      '2. Or tap a quick score (26, 41, 45, 60, 85, 100, 121, 140, 180) to enter it straight away.',
+      'Tap NO SCORE if all three darts missed or it was a bust.',
+      'A turn can’t be more than 180. Totals three darts can’t make, like 179, show “That score is not possible.”',
+      'Tap ⌫ to delete a digit, or UNDO to take back the last turn.',
+      'Switch to Easy mode in settings if you’d rather tap each dart.'
+    ] },
+    { id: 'easy', title: 'Scoring dart by dart (Easy mode)', related: ['normal', 'bust', 'fix'], body: [
+      '1. Pick SINGLE, DOUBLE or TREBLE.',
+      '2. Tap the number you hit. It goes back to SINGLE after each dart.',
+      '3. After three darts, tap ENTER.',
+      '25, Bull and Miss ignore Double and Treble: 25 is the outer bull, Bull is 50, and a missed dart shows M.',
+      'Tap ⌫ to take back a dart before ENTER, or UNDO to take back the last turn.',
+      'The THIS TURN box shows each dart, what’s scored so far and what will be left.'
+    ] },
+    { id: 'bust', title: 'Bust and checkout', related: ['normal', 'easy', 'fix'], body: [
+      'Bust: a score that would leave 1, go below 0, or reach 0 without a double. The turn scores nothing.',
+      'If you enter a bust, the app asks “NO SCORE?”. Tap NO SCORE to confirm, or CANCEL to change it.',
+      'Checkout: when a player finishes on 0 with a double, the app asks which dart finished it (1st, 2nd or 3rd).',
+      'Checkout hints (in settings) suggest a finish when a player can check out.'
+    ] },
+    { id: 'fix', title: 'Fixing a past turn', related: ['normal', 'easy', 'cricket'], body: [
+      'Before ENTER: tap ⌫ to delete what you typed or the last dart.',
+      'Straight after ENTER: tap UNDO to take back the last turn.',
+      'Older turns: tap the back arrow at the top during a game to see the leg’s turns. Tap a score to change it. Later turns are worked out again.',
+      'Once a saved game is stored, its turns can’t be changed.'
+    ] },
+    { id: 'cricket', title: 'Cricket', related: ['fix', 'choice'], body: [
+      'The numbers are 20 down to 15, and the bull. Three marks close a number.',
+      'Tap D beside a number for a double, T for a treble, or the number itself for a single. The bull has no treble.',
+      'Once you close a number, more hits score its points, until your opponent closes it too. A number both players closed is struck through.',
+      'Tap MISS for a dart that scored nothing. After three darts, tap ENTER.',
+      'To win, close every number and have at least as many points as your opponent.'
+    ] },
+    { id: 'choice', title: 'Choice matches', related: ['setup', 'bull', 'cricket'], body: [
+      'In a Choice match each leg is either 501 or Cricket.',
+      'At setup, every leg has its own 501 | CRICKET switch. The lit side is the game for that leg.',
+      'The last leg is the decider: the players throw at the bull again, and the winner picks the game. The other player throws first.'
+    ] },
+    { id: 'settings', title: 'Settings and the screen', related: ['normal', 'easy', 'first'], body: [
+      'Tap the gear at the top right to open settings.',
+      'Normal mode: type each turn’s total. Easy mode: tap each dart.',
+      'Checkout hints: on or off.',
+      'END THIS GAME stops the game; its scores are lost.',
+      'Show tips again brings back the first-time tips.',
+      'The screen keeps one size for your device. Turn your phone or tablet sideways for the wide layout.'
+    ] },
+    { id: 'over', title: 'Match over', related: ['first', 'fix'], body: [
+      'The summary shows the winner, each player’s average and the legs.',
+      'REMATCH plays the same game again with the same players.',
+      'NEW GAME goes back to setup.'
+    ] },
+    { id: 'login', accounts: true, title: 'Logging in, or playing as a guest', related: ['scorecard', 'saved'], body: [
+      'Log in to save your games to your scorecard, or tap Play as guest to play without saving.',
+      'New here? Create an account and confirm your email.',
+      'Forgot your password? Use the link on the login screen to get a new one by email.'
+    ] },
+    { id: 'scorecard', accounts: true, title: 'Your scorecard', related: ['saved', 'friends'], body: [
+      'Your scorecard shows your 3-dart average for 501 and your marks per round for Cricket.',
+      'Use the tabs to see 501, Cricket and your matches. Tap a match for its details.'
+    ] },
+    { id: 'friends', accounts: true, title: 'Friends', related: ['scorecard', 'saved'], body: [
+      'Add a friend by email. If they have an account, they get a request to accept.',
+      'A linked friend’s games count on both scorecards.',
+      'You can also add a friend without an account; their games count for you only.'
+    ] },
+    { id: 'saved', accounts: true, title: 'Saved games and no signal', related: ['scorecard', 'fix'], body: [
+      'When you’re logged in, you’re Player 1 and choose your opponent before the game.',
+      'The game is saved at match over. With no signal, it’s saved when you’re back online.',
+      'Once saved, its turns can’t be changed.'
+    ] }
+  ],
+  tips: {
+    setup: 'Type both names, pick a game and how many legs, then tap START GAME.',
+    bull: 'Each player throws one dart at the bull. Tap who was closest.',
+    choice: 'The bull winner picks the game for this leg.',
+    normal: 'Type the turn’s total, or tap a quick score, then ENTER.',
+    easy: 'Pick Single, Double or Treble, then tap the number. Three darts, then ENTER.',
+    cricket: 'Tap D or T beside a number, or the number for a single. Three darts, then ENTER.',
+    turns: 'Tap a score to change it. Later turns are worked out again.',
+    over: 'Tap REMATCH to play again, or NEW GAME to change the setup.'
+  }
+};
+if (typeof module === 'object' && module.exports) module.exports = DD_HELP_EN;
+</script>
+<script>
+/* The scoring app's Help: a ? on every screen opens a sheet at that screen's topic, with all topics and search, and
+   one-time tips per screen (spec docs/superpowers/specs/2026-12-20-scoring-help-design.md). Words: i18n/help.en.js and
+   help.ms.js. The sheet and tips sit on the page, outside the zoomed game screen, so the game's size and state never change. */
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.DDHelp = factory();
+}(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+
+  var TIPS_KEY = 'dd-tips';
+  // Screen key -> topic id. Keys come from the game screens (onHelp / onDraw) and from the app's own screens.
+  var TOPIC_FOR = {
+    setup: 'setup', bull: 'bull', choice: 'choice', normal: 'normal', easy: 'easy', cricket: 'cricket',
+    turns: 'fix', edit: 'fix', over: 'over', bust: 'bust', checkout: 'bust', settings: 'settings',
+    login: 'login', scorecard: 'scorecard', friends: 'friends', saved: 'saved'
+  };
+
+  function topics(hw, opts) {
+    var on = !!(opts && opts.accounts);
+    return hw.topics.filter(function (t) { return on || !t.accounts; });
+  }
+  function topicFor(key) { return TOPIC_FOR[key] || 'first'; }
+
+  function search(list, query) {
+    var q = String(query == null ? '' : query).trim().toLowerCase();
+    if (!q) return list.slice();
+    return list.filter(function (t) { return (t.title + '\n' + t.body.join('\n')).toLowerCase().indexOf(q) >= 0; });
+  }
+
+  /* Seen tips: a JSON list in localStorage, and a copy in memory for when the phone blocks storage (then each tip
+     shows at most once per page load). */
+  var memSeen = {};
+  function readSeen(storage) {   // null when the phone blocks storage
+    try { var a = JSON.parse(storage.getItem(TIPS_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return null; }
+  }
+  function tipSeen(storage, key) { var a = readSeen(storage); return a ? a.indexOf(key) >= 0 : !!memSeen[key]; }
+  function markTip(storage, key) {
+    var a = readSeen(storage);
+    if (!a) { memSeen[key] = true; return; }
+    if (a.indexOf(key) < 0) a.push(key);
+    try { storage.setItem(TIPS_KEY, JSON.stringify(a)); } catch (e) { memSeen[key] = true; }
+  }
+  function resetTips(storage) {
+    memSeen = {};
+    try { storage.removeItem(TIPS_KEY); } catch (e) { /* blocked: memory only */ }
+  }
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; });
+  }
+
+  /* ---------- the sheet ---------- */
+
+  var cur = null;   // the one open sheet: { el, view, opts, close }
+
+  function listHtml(list, hw) {
+    if (!list.length) return '<p class="ddh-none">' + esc(hw.ui.noResults) + '</p>';
+    return list.map(function (t) {
+      return '<button class="ddh-row' + (t.id === 'first' ? ' lead' : '') + '" data-topic="' + esc(t.id) + '"><span>' + esc(t.title) + '</span><b aria-hidden="true">›</b></button>';
+    }).join('');
+  }
+  function topicHtml(t, all, hw, inGame) {
+    var rel = t.related.map(function (id) { return all.filter(function (x) { return x.id === id; })[0]; }).filter(Boolean);
+    return '<article class="ddh-topic"><h2>' + esc(t.title) + '</h2>'
+      + t.body.map(function (line) { return '<p' + (/^\d+\. /.test(line) ? ' class="step"' : '') + '>' + esc(line) + '</p>'; }).join('')
+      + (rel.length ? '<p class="ddh-rel"><span>' + esc(hw.ui.related) + ':</span> ' + rel.map(function (r) {
+        return '<button class="link" data-topic="' + esc(r.id) + '">' + esc(r.title) + '</button>';
+      }).join('') + '</p>' : '')
+      + (inGame ? '<p class="ddh-kept">' + esc(hw.ui.gameKept) + '</p>' : '') + '</article>';
+  }
+
+  // Draws the sheet's inside: the list (with search) or one topic.
+  function draw() {
+    var o = cur.opts, hw = o.hw, all = topics(hw, o), el = cur.el, body = el.querySelector('.ddh-body'), top = el.querySelector('.ddh-top');
+    var t = cur.view && all.filter(function (x) { return x.id === cur.view; })[0];
+    if (t) {
+      top.innerHTML = '<button class="ddh-back">‹ ' + esc(hw.ui.allTopics) + '</button><button class="ddh-x" aria-label="' + esc(hw.ui.close) + '">✕</button>';
+      body.innerHTML = topicHtml(t, all, hw, !!o.inGame);
+    } else {
+      top.innerHTML = '<h2 class="ddh-h">' + esc(hw.ui.open) + '</h2><button class="ddh-x" aria-label="' + esc(hw.ui.close) + '">✕</button>';
+      body.innerHTML = '<input class="ddh-q" type="search" placeholder="' + esc(hw.ui.search) + '" aria-label="' + esc(hw.ui.search) + '" value="' + esc(cur.q || '') + '">'
+        + '<div class="ddh-list">' + listHtml(search(all, cur.q), hw) + '</div>';
+    }
+    if (body.scrollTop) body.scrollTop = 0;
+  }
+
+  /* Opens Help over the page at `topic` (or All topics). One sheet at a time: opening again switches its topic.
+     opts: { hw, topic, accounts, onClose, win }. Adds one history entry so the phone's Back closes it; the URL stays
+     the same, so the app's own hash routing never runs. */
+  function open(doc, opts) {
+    closeTip();
+    if (cur) { cur.opts = Object.assign({}, cur.opts, opts, { onClose: cur.opts.onClose }); cur.view = opts.topic || null; cur.q = ''; draw(); return cur.handle; }
+    var win = opts.win || (typeof window !== 'undefined' ? window : null);
+    var el = doc.createElement('div');
+    el.className = 'ddh';
+    el.setAttribute('role', 'dialog');
+    el.setAttribute('aria-modal', 'true');
+    el.setAttribute('aria-label', opts.hw.ui.open);
+    el.innerHTML = '<div class="ddh-veil"></div><div class="ddh-sheet"><div class="ddh-top"></div><div class="ddh-body"></div></div>';
+    var pushed = false;
+    function finish(viaBack) {
+      if (!cur || cur.el !== el) return;
+      var onClose = cur.opts.onClose;
+      cur = null;
+      if (win) win.removeEventListener('popstate', onPop);
+      if (el.parentNode) el.parentNode.removeChild(el);
+      if (pushed && !viaBack && win && win.history) win.history.back();
+      if (onClose) onClose();
+    }
+    function onPop() { finish(true); }
+    el.addEventListener('click', function (ev) {
+      var t = ev.target, b = t && t.closest ? t.closest('button,.ddh-veil') : null;
+      if (!b) return;
+      if (b.classList.contains('ddh-veil') || b.classList.contains('ddh-x')) { finish(false); return; }
+      if (b.classList.contains('ddh-back')) { cur.view = null; draw(); return; }
+      var id = b.getAttribute('data-topic');
+      if (id) { cur.view = id; draw(); }
+    });
+    el.addEventListener('input', function (ev) {
+      var t = ev.target;
+      if (!t || !t.classList || !t.classList.contains('ddh-q')) return;
+      cur.q = t.value;
+      el.querySelector('.ddh-list').innerHTML = listHtml(search(topics(cur.opts.hw, cur.opts), cur.q), cur.opts.hw);
+      var none = el.querySelector('.ddh-list .ddh-none');
+      if (none && none.parentNode) { /* the no-results line sits in the list */ }
+    });
+    var handle = { el: el, close: function () { finish(false); } };
+    cur = { el: el, opts: Object.assign({}, opts), view: opts.topic || null, q: '', handle: handle };
+    doc.body.appendChild(el);
+    draw();
+    if (win && win.history && win.history.pushState) { win.history.pushState({ ddHelp: 1 }, ''); pushed = true; }
+    if (win) win.addEventListener('popstate', onPop);
+    var x = el.querySelector('.ddh-x');
+    if (x && x.focus) x.focus();
+    return handle;
+  }
+  function isOpen() { return !!cur; }
+
+  /* ---------- first-time tips ---------- */
+
+  var tipEl = null;
+  /* Shows the tip for `key` once per phone: false (nothing shown) when it was seen, has no words, or Help or another
+     tip is open. opts: { key, hw, storage, onMore(key) }. Marked seen when shown, so a reload does not repeat it. */
+  function tip(doc, opts) {
+    var text = opts.hw.tips[opts.key];
+    if (!text || cur || (tipEl && tipEl.parentNode) || tipSeen(opts.storage, opts.key)) return false;
+    markTip(opts.storage, opts.key);
+    var el = doc.createElement('div');
+    el.className = 'ddh-tip';
+    if (typeof opts.top === 'number' && opts.top > 0) el.style.top = opts.top + 'px';   // under the screen's header, so ? and the gear stay free
+    // A wide screen: inside its left column (scores), never over the keys on the right
+    if (typeof opts.left === 'number' && typeof opts.width === 'number' && opts.width > 0) {
+      el.style.left = opts.left + 'px'; el.style.width = opts.width + 'px'; el.style.transform = 'none';
+    }
+    el.setAttribute('role', 'status');
+    el.innerHTML = '<p>' + esc(text) + '</p><div class="row"><button class="ddh-more">' + esc(opts.hw.ui.moreHelp) + '</button>'
+      + '<button class="ddh-got">' + esc(opts.hw.ui.gotIt) + '</button></div>';
+    el.addEventListener('click', function (ev) {
+      var b = ev.target && ev.target.closest ? ev.target.closest('button') : null;
+      if (!b) return;
+      closeTip();
+      if (b.classList.contains('ddh-more') && opts.onMore) opts.onMore(opts.key);
+    });
+    doc.body.appendChild(el);
+    tipEl = el;
+    return true;
+  }
+  function closeTip() {
+    if (tipEl && tipEl.parentNode) tipEl.parentNode.removeChild(tipEl);
+    tipEl = null;
+  }
+
+  return {
+    topics: topics, topicFor: topicFor, search: search, tipSeen: tipSeen, markTip: markTip, resetTips: resetTips, TIPS_KEY: TIPS_KEY,
+    open: open, isOpen: isOpen, esc: esc, tip: tip, closeTip: closeTip
+  };
+}));
 </script>
 <script>
 /* Casual play (spec docs/superpowers/specs/2026-11-03-casual-play-design.md): two players, names typed in, the game
@@ -2610,7 +3002,7 @@ if (typeof module === 'object' && module.exports) module.exports = DD_CASUAL_EN;
   /* ---------- the setup screen (CSetup) ---------- */
 
   /* me (logged in only): { name, full, opp }: the two players are drawn by renderPlayers instead of the name boxes. */
-  function renderSetup(picks, w, me) {
+  function renderSetup(picks, w, me, help) {
     var esc = Screens().esc, fmt = Screens().fmt;
     var games = [['501', w.setup501, w.setup501Sub], ['cricket', w.setupCricket, w.setupCricketSub], ['choice', w.setupChoice, w.setupChoiceSub]].map(function (x) {
       return '<button class="opt' + (picks.game === x[0] ? ' on' : '') + '" data-cs="game" data-v="' + x[0] + '"><b>' + esc(x[1]) + '</b><span>' + esc(x[2]) + '</span></button>';
@@ -2639,7 +3031,8 @@ if (typeof module === 'object' && module.exports) module.exports = DD_CASUAL_EN;
       return '<label class="nm side-' + side + '"><input id="' + id + '" type="text" maxlength="20" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="'
         + esc(w.namePlaceholder) + '" value="' + esc(val) + '"><span>' + esc(label) + '</span></label>';
     };
-    var head = '<header class="dds-hd"><span></span><div class="ttl"><div class="t1">' + esc(w.appName) + '</div><div class="t2">' + esc(w.casualPlay) + '</div></div><span></span></header>';
+    var head = '<header class="dds-hd' + (help ? ' hq' : '') + '"><span></span><div class="ttl"><div class="t1">' + esc(w.appName) + '</div><div class="t2">' + esc(w.casualPlay) + '</div></div>'
+      + (help ? '<div class="rt"><button class="ic helpq" data-cs="help" aria-label="' + esc(w.help) + '">?</button></div>' : '<span></span>') + '</header>';
     var players = me ? renderPlayers(me, w) : '<h3>' + esc(w.players) + '</h3>' + name('csA', 'a', picks.a, w.player1) + name('csB', 'b', picks.b, w.player2);
     var choose = '<h3>' + esc(w.game) + '</h3><div class="games">' + games + '</div><h3>' + esc(w.bestOf) + '</h3><div class="bests">' + bests + '</div>' + legs;
     var end = '<p class="first">' + esc(picks.bestOf === 1 ? w.firstTo1 : fmt(w.firstTo, { n: Math.floor(picks.bestOf / 2) + 1 })) + '</p>'
@@ -2683,6 +3076,19 @@ if (typeof module === 'object' && module.exports) module.exports = DD_CASUAL_EN;
      "Play <nickname>" ({ friendshipId, nickname, name, badge }) to start with as Player 2, onRelogin() opens log in. */
   function start(root, opts) {
     var storage = opts.storage, w = opts.words, player = opts.player || null;
+    /* Help and first-time tips (help.js, spec 2026-12-20-scoring-help-design.md), in the page's language; account
+       topics only where this site has accounts. Missing help.js (an old cached page): no ?, no tips. */
+    var Help = g().DDHelp || null, hw = Help ? g()[w.lang === 'ms' ? 'DD_HELP_MS' : 'DD_HELP_EN'] || g().DD_HELP_EN || null : null;
+    var helpWin = opts.win || (typeof window !== 'undefined' ? window : null), doc = root.ownerDocument || (typeof document !== 'undefined' ? document : null);
+    function openHelp(key) { if (hw && doc) Help.open(doc, { hw: hw, topic: Help.topicFor(key), accounts: !!(opts.accounts || player), win: helpWin, inGame: !!match }); }
+    function showTip(key) {
+      if (!hw || !doc) return;
+      var hd = root.querySelector('.dds-hd'), r = hd && hd.getBoundingClientRect ? hd.getBoundingClientRect() : null;
+      var col = root.querySelector('.dds.wide .wl'), c = col && col.getBoundingClientRect ? col.getBoundingClientRect() : null;
+      var t = { key: key, hw: hw, storage: storage, onMore: openHelp, top: r && r.bottom ? Math.round(r.bottom) + 6 : null };
+      if (c && c.width) { t.left = Math.round(c.left) + 6; t.width = Math.round(c.width) - 12; }
+      Help.tip(doc, t);
+    }
     var data;
     if (player) data = loadAcct(storage, player);
     else {
@@ -2704,10 +3110,11 @@ if (typeof module === 'object' && module.exports) module.exports = DD_CASUAL_EN;
     }
     function showSetup() {
       screen = null; match = null; mopts = null; chooser = null;
-      root.innerHTML = renderSetup(data.picks, w, me ? { name: me.name, full: me.full, opp: data.opp } : undefined);
+      root.innerHTML = renderSetup(data.picks, w, me ? { name: me.name, full: me.full, opp: data.opp } : undefined, !!hw);
       setupEl = root.firstChild; setupShape = shape();
       zoom();
       setupState();
+      showTip('setup');
     }
     function zoom() { Screens().fit(root.firstChild); }
     function showGame() {
@@ -2721,6 +3128,12 @@ if (typeof module === 'object' && module.exports) module.exports = DD_CASUAL_EN;
         onPrefs: function (p) { prefs = { mode: p.mode, hints: p.hints }; try { storage.setItem(PREFS, JSON.stringify(prefs)); } catch (e) { /* play on */ } },
         onAction: action
       };
+      if (hw) {
+        mopts.onHelp = openHelp;
+        mopts.onTipsAgain = function () { Help.resetTips(storage); };
+        mopts.onDraw = function (d) { if (!d.midTurn && !d.popup) showTip(d.key); };
+        mopts.paused = function () { return Help.isOpen(); };
+      }
       if (player) { mopts.savedLine = savedLine(data.save, data.opp, w); mopts.lockTurns = locked(); }
       screen = Screens().mount(root.firstChild, match, mopts);
       // Reopened at the result: a game not sent yet, or still waiting, is sent now (the server stores an id once).
@@ -2866,6 +3279,7 @@ if (typeof module === 'object' && module.exports) module.exports = DD_CASUAL_EN;
       else if (k === 'best') { data.picks.bestOf = Number(val); keep(); showSetup(); }
       else if (k === 'leg') { var p = String(val).split(':'); data.picks.legs[Number(p[0])] = p[1]; keep(); showSetup(); }
       else if (k === 'opp' && player) openChooser();
+      else if (k === 'help') openHelp('setup');
       else if (k === 'start' && !checkNames(data.picks.a, data.picks.b) && (!player || data.opp)) { data.screen = 'game'; data.events = []; fresh(newId()); keep(); showGame(); }
     });
 

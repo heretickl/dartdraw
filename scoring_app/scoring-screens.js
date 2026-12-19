@@ -41,12 +41,21 @@
     var ttl = slim ? '<div class="ttl"><div class="t1">' + esc([h.title, h.line3 || h.line2].filter(Boolean).join(' · ')) + '</div></div>'
       : '<div class="ttl"><div class="t1">' + esc(h.title) + '</div><div class="t2">' + esc(h.line2) + '</div>'
       + (h.line3 ? '<div class="t3">' + esc(h.line3) + '</div>' : '') + '</div>';
-    return '<header class="dds-hd' + (slim ? ' slim' : '') + '">'
+    return '<header class="dds-hd' + (slim ? ' slim' : '') + (o.onHelp ? ' hq' : '') + '">'
       + '<button class="ic back"' + act('back') + ' aria-label="' + esc(o.words.back) + '">' + ICON.back + '</button>'
       + ttl
       + '<div class="rt">' + (o.pill ? '<span class="pill">' + esc(o.pill) + '</span>' : '')
+      + helpQ(o)
       + '<button class="ic gear"' + act('gear') + ' aria-label="' + esc(o.words.settings) + '">' + ICON.gear + '</button></div>'
       + '</header>';
+  }
+
+  /* The ? that opens Help (spec 2026-12-20-scoring-help-design.md): only where the page passes opts.onHelp. */
+  function helpQ(o) {
+    return o.onHelp ? '<button class="ic helpq"' + act('help') + ' aria-label="' + esc(o.words.help) + '">?</button>' : '';
+  }
+  function helpLink(o) {
+    return o.onHelp ? '<button class="link helpl"' + act('help') + '>' + esc(o.words.help) + '</button>' : '';
   }
 
   function cardScore(v, s) {
@@ -150,14 +159,14 @@
     return pop(s, '<span class="pill won">' + esc(fmt(w.legWon, { n: v.leg + 1 })) + '</span>'
       + '<div class="who">' + esc(up(v.sides[s].name)) + '</div><div class="sub">' + esc(w.checkedOut) + '</div>'
       + '<div class="big">' + p.score + '</div><h2>' + esc(w.whichDart) + '</h2><div class="fds">' + btns + '</div>'
-      + '<button class="ghost"' + act('cancel') + '>' + esc(w.notCheckout) + '</button>', 'finish');
+      + '<button class="ghost"' + act('cancel') + '>' + esc(w.notCheckout) + '</button>' + helpLink(o), 'finish');
   }
 
   function bustAsk(v, o) {
     var s = v.throwing, w = o.words;
     return pop(s, '<h2>' + esc(w.bustTitle) + '</h2><p>' + esc(fmt(w.bustText, { name: v.sides[s].name, left: v.sides[s].left, score: o.asked })) + '</p>'
       + '<div class="two"><button class="dk"' + act('cancel') + '>' + esc(w.cancel) + '</button>'
-      + '<button class="red"' + act('confirmBust') + '>' + esc(w.bustYes) + '</button></div>', 'bustq');
+      + '<button class="red"' + act('confirmBust') + '>' + esc(w.bustYes) + '</button></div>' + helpLink(o), 'bustq');
   }
 
   /* ---------- darts ---------- */
@@ -389,7 +398,7 @@
       }).join('');
       return pop(f.side, '<div class="eyebrow">' + esc(eyebrow) + '</div><h2>' + esc(w.editTitleDarts) + '</h2><div class="slots">' + slots + '</div>'
         + '<div class="ekeys">' + keys + '<button class="key miss"' + act('miss') + '>' + esc(w.miss) + '</button></div>' + foot
-        + '<div class="two"><button class="dk"' + act('closeEdit') + '>' + esc(w.cancel) + '</button><button class="blue"' + act('editGo') + (cur.length ? '' : ' disabled') + '>' + esc(w.changeTurn) + '</button></div>', 'edit');
+        + '<div class="two"><button class="dk"' + act('closeEdit') + '>' + esc(w.cancel) + '</button><button class="blue"' + act('editGo') + (cur.length ? '' : ' disabled') + '>' + esc(w.changeTurn) + '</button></div>' + helpLink(o), 'edit');
     }
     var typed = o.typed || '';
     var from = f.t.bust ? w.bust : f.t.scored;
@@ -399,7 +408,7 @@
       + '<div class="epad">' + [1, 2, 3, 4, 5, 6, 7, 8, 9].map(digit).join('') + '<button class="k"' + act('del') + '>' + ICON.del + '</button>' + digit(0)
       + '<button class="k bust"' + act('editBust') + '>' + esc(w.bust) + '</button></div>'
       + '<div class="two"><button class="dk"' + act('closeEdit') + '>' + esc(w.cancel) + '</button><button class="' + (f.side === 'a' ? 'blue' : 'goldb') + '"' + act('editGo') + (typed ? '' : ' disabled') + '>'
-      + esc(fmt(w.changeTo, { v: typed || '' })) + '</button></div>', 'edit');
+      + esc(fmt(w.changeTo, { v: typed || '' })) + '</button></div>' + helpLink(o), 'edit');
   }
 
   /* ---------- settings ---------- */
@@ -412,6 +421,8 @@
       }).join('') + '</div>'
       + '<div class="optrow"><span>' + esc(w.hints) + '</span><button class="tog' + (o.hints ? ' on' : '') + '"' + act('hints') + '>' + esc(o.hints ? w.on : w.off) + '</button></div>'
       + (o.gearButtons || []).map(function (b, i) { return '<button class="dk wide"' + act('gearBtn', i) + '>' + esc(b.label) + '</button>'; }).join('')
+      + (o.onHelp ? '<div class="two helprow"><button class="dk"' + act('help') + '>' + esc(w.help) + '</button>'
+        + (o.onTipsAgain ? '<button class="dk"' + act('tipsAgain') + '>' + esc(o.tipsDone ? w.tipsReset : w.tipsAgain) + '</button>' : '') + '</div>' : '')
       + '<button class="blue wide"' + act('closePop') + '>' + esc(w.done) + '</button>', 'gearp');
   }
 
@@ -501,7 +512,7 @@
     // the summary keeps the full header (MATCH OVER) on a phone on its side; the turns list has the slim one
     var head = !cw ? header(hd) : turnsOpen ? header(hd, true) : v.winner ? header(hd) : '';
     if (v.winner && !(p && (p.kind === 'turns' || p.kind === 'edit'))) {
-      head = head.replace(/<div class="rt">[\s\S]*?<\/div><\/header>$/, '<div class="rt"><span class="pill over">' + esc(o.words.matchOver) + '</span></div></header>');
+      head = head.replace(/<div class="rt">[\s\S]*?<\/div><\/header>$/, '<div class="rt"><span class="pill over">' + esc(o.words.matchOver) + '</span>' + helpQ(o) + '</div></header>');
     }
     var compact = !wide && v.ask === 'turn' && v.game === 'x01' && (o.mode || 'total') === 'darts' && !(p && (p.kind === 'turns' || p.kind === 'edit'));
     return '<div class="dds' + (v.throwing ? ' throw-' + v.throwing : '') + (v.game ? ' g-' + v.game : '') + (compact ? ' compact' : '') + (wide ? ' wide' : '') + (cw ? ' cw' : '') + (turnsOpen ? ' turnsv' : v.winner ? ' sumv' : (v.ask === 'turn' && !v.winner ? ' play' : '')) + '">' + head + body + pops + '</div>';
@@ -571,6 +582,20 @@
       if (ui.popup && (ui.popup.kind === 'turns' || ui.popup.kind === 'edit')) o.turns = match.legTurns(ui.popup.leg);
       root.innerHTML = render(v, o);
       fit(root.firstChild);
+      if (opts.onDraw) opts.onDraw({ key: screenKey(), midTurn: ui.cur.length > 0 || ui.typed !== '', popup: ui.popup ? ui.popup.kind : null });
+    }
+    /* Which screen is showing, for Help's topic and the first-time tips. A pop-up wins over the screen under it. */
+    function screenKey() {
+      var v = match.view(), p = ui.popup;
+      if (p && p.kind === 'gear') return 'settings';
+      if (p && (p.kind === 'turns' || p.kind === 'edit')) return p.kind;
+      if (v.pending) return 'checkout';
+      if (v.askBust) return 'bust';
+      if (v.winner) return 'over';
+      if (v.ask === 'bull') return 'bull';
+      if (v.ask === 'choice') return 'choice';
+      if (v.game === 'cricket') return 'cricket';
+      return mode === 'darts' ? 'easy' : 'normal';
     }
     function changed(before) {
       if (match.events().length !== before && opts.onChange) opts.onChange(match);
@@ -592,9 +617,12 @@
     }
 
     function handle(a, val) {
+      // Help opens over the screen and changes nothing in it: no redraw, the typed total and keyed darts stay.
+      if (a === 'help') { if (opts.onHelp) opts.onHelp(screenKey()); return; }
       var before = match.events().length, v = match.view(), editing = ui.popup && ui.popup.kind === 'edit';
       ui.err = null;
       switch (a) {
+        case 'tipsAgain': ui.tipsDone = true; if (opts.onTipsAgain) opts.onTipsAgain(); break;
         case 'digit':
           if ((ui.typed + val).length <= 3 && Number(ui.typed + val) <= 180) ui.typed = ui.typed === '0' ? String(val) : ui.typed + val;
           break;
@@ -633,7 +661,7 @@
           else ui.popup.error = r.code;
           break;
         }
-        case 'gear': ui.popup = { kind: 'gear' }; break;
+        case 'gear': ui.popup = { kind: 'gear' }; ui.tipsDone = false; break;
         case 'gearBtn': ui.popup = { kind: 'confirm', i: Number(val) }; break;
         case 'gearYes': {
           var btn = (opts.gearButtons || [])[ui.popup && ui.popup.i];
@@ -677,6 +705,7 @@
     if (typeof document !== 'undefined' && document.addEventListener) {
       document.addEventListener('keydown', function onKey(ev) {
         if (gone()) { document.removeEventListener('keydown', onKey); return; }
+        if (opts.paused && opts.paused()) return;   // Help is open over the screen
         var t = ev.target, tag = t && t.tagName ? String(t.tagName).toLowerCase() : '';
         if (tag === 'input' || tag === 'textarea' || ev.ctrlKey || ev.metaKey || ev.altKey) return;
         var a = keyAct(ev.key);

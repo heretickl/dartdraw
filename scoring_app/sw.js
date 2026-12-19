@@ -3,13 +3,13 @@
    everything else go to the network untouched; so do the server's answers (/api/...), which are never kept here.
    VERSION: bump it when SHELL changes (a file added or removed); it only clears the old caches. SHELL must list the page
    and every file it loads (tests/casual.test.js checks). */
-var VERSION = '2026-12-20.4';
+var VERSION = '2026-12-20.5';
 var CACHE = 'dd-casual-' + VERSION;
 var SHELL = [
   '/',
-  '/scoring.css', '/casual.css', '/account.css', '/scorecard.css', '/friends.css',
+  '/scoring.css', '/casual.css', '/account.css', '/scorecard.css', '/friends.css', '/help.css',
   '/i18n/casual.en.js', '/i18n/casual.ms.js', '/match-engine.js', '/scoring-model.js', '/scoring-screens.js', '/casual.js',
-  '/net.js', '/account.js', '/opponent.js', '/scorecard.js', '/app.js'
+  '/net.js', '/account.js', '/opponent.js', '/scorecard.js', '/app.js', '/i18n/help.en.js', '/i18n/help.ms.js', '/help.js'
 ];
 var TIMEOUT_MS = 6000;
 

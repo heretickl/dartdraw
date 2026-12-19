@@ -136,7 +136,7 @@
   /* ---------- the setup screen (CSetup) ---------- */
 
   /* me (logged in only): { name, full, opp }: the two players are drawn by renderPlayers instead of the name boxes. */
-  function renderSetup(picks, w, me) {
+  function renderSetup(picks, w, me, help) {
     var esc = Screens().esc, fmt = Screens().fmt;
     var games = [['501', w.setup501, w.setup501Sub], ['cricket', w.setupCricket, w.setupCricketSub], ['choice', w.setupChoice, w.setupChoiceSub]].map(function (x) {
       return '<button class="opt' + (picks.game === x[0] ? ' on' : '') + '" data-cs="game" data-v="' + x[0] + '"><b>' + esc(x[1]) + '</b><span>' + esc(x[2]) + '</span></button>';
@@ -165,7 +165,8 @@
       return '<label class="nm side-' + side + '"><input id="' + id + '" type="text" maxlength="20" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="'
         + esc(w.namePlaceholder) + '" value="' + esc(val) + '"><span>' + esc(label) + '</span></label>';
     };
-    var head = '<header class="dds-hd"><span></span><div class="ttl"><div class="t1">' + esc(w.appName) + '</div><div class="t2">' + esc(w.casualPlay) + '</div></div><span></span></header>';
+    var head = '<header class="dds-hd' + (help ? ' hq' : '') + '"><span></span><div class="ttl"><div class="t1">' + esc(w.appName) + '</div><div class="t2">' + esc(w.casualPlay) + '</div></div>'
+      + (help ? '<div class="rt"><button class="ic helpq" data-cs="help" aria-label="' + esc(w.help) + '">?</button></div>' : '<span></span>') + '</header>';
     var players = me ? renderPlayers(me, w) : '<h3>' + esc(w.players) + '</h3>' + name('csA', 'a', picks.a, w.player1) + name('csB', 'b', picks.b, w.player2);
     var choose = '<h3>' + esc(w.game) + '</h3><div class="games">' + games + '</div><h3>' + esc(w.bestOf) + '</h3><div class="bests">' + bests + '</div>' + legs;
     var end = '<p class="first">' + esc(picks.bestOf === 1 ? w.firstTo1 : fmt(w.firstTo, { n: Math.floor(picks.bestOf / 2) + 1 })) + '</p>'
@@ -209,6 +210,19 @@
      "Play <nickname>" ({ friendshipId, nickname, name, badge }) to start with as Player 2, onRelogin() opens log in. */
   function start(root, opts) {
     var storage = opts.storage, w = opts.words, player = opts.player || null;
+    /* Help and first-time tips (help.js, spec 2026-12-20-scoring-help-design.md), in the page's language; account
+       topics only where this site has accounts. Missing help.js (an old cached page): no ?, no tips. */
+    var Help = g().DDHelp || null, hw = Help ? g()[w.lang === 'ms' ? 'DD_HELP_MS' : 'DD_HELP_EN'] || g().DD_HELP_EN || null : null;
+    var helpWin = opts.win || (typeof window !== 'undefined' ? window : null), doc = root.ownerDocument || (typeof document !== 'undefined' ? document : null);
+    function openHelp(key) { if (hw && doc) Help.open(doc, { hw: hw, topic: Help.topicFor(key), accounts: !!(opts.accounts || player), win: helpWin, inGame: !!match }); }
+    function showTip(key) {
+      if (!hw || !doc) return;
+      var hd = root.querySelector('.dds-hd'), r = hd && hd.getBoundingClientRect ? hd.getBoundingClientRect() : null;
+      var col = root.querySelector('.dds.wide .wl'), c = col && col.getBoundingClientRect ? col.getBoundingClientRect() : null;
+      var t = { key: key, hw: hw, storage: storage, onMore: openHelp, top: r && r.bottom ? Math.round(r.bottom) + 6 : null };
+      if (c && c.width) { t.left = Math.round(c.left) + 6; t.width = Math.round(c.width) - 12; }
+      Help.tip(doc, t);
+    }
     var data;
     if (player) data = loadAcct(storage, player);
     else {
@@ -230,10 +244,11 @@
     }
     function showSetup() {
       screen = null; match = null; mopts = null; chooser = null;
-      root.innerHTML = renderSetup(data.picks, w, me ? { name: me.name, full: me.full, opp: data.opp } : undefined);
+      root.innerHTML = renderSetup(data.picks, w, me ? { name: me.name, full: me.full, opp: data.opp } : undefined, !!hw);
       setupEl = root.firstChild; setupShape = shape();
       zoom();
       setupState();
+      showTip('setup');
     }
     function zoom() { Screens().fit(root.firstChild); }
     function showGame() {
@@ -247,6 +262,12 @@
         onPrefs: function (p) { prefs = { mode: p.mode, hints: p.hints }; try { storage.setItem(PREFS, JSON.stringify(prefs)); } catch (e) { /* play on */ } },
         onAction: action
       };
+      if (hw) {
+        mopts.onHelp = openHelp;
+        mopts.onTipsAgain = function () { Help.resetTips(storage); };
+        mopts.onDraw = function (d) { if (!d.midTurn && !d.popup) showTip(d.key); };
+        mopts.paused = function () { return Help.isOpen(); };
+      }
       if (player) { mopts.savedLine = savedLine(data.save, data.opp, w); mopts.lockTurns = locked(); }
       screen = Screens().mount(root.firstChild, match, mopts);
       // Reopened at the result: a game not sent yet, or still waiting, is sent now (the server stores an id once).
@@ -392,6 +413,7 @@
       else if (k === 'best') { data.picks.bestOf = Number(val); keep(); showSetup(); }
       else if (k === 'leg') { var p = String(val).split(':'); data.picks.legs[Number(p[0])] = p[1]; keep(); showSetup(); }
       else if (k === 'opp' && player) openChooser();
+      else if (k === 'help') openHelp('setup');
       else if (k === 'start' && !checkNames(data.picks.a, data.picks.b) && (!player || data.opp)) { data.screen = 'game'; data.events = []; fresh(newId()); keep(); showGame(); }
     });
 

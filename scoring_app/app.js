@@ -147,7 +147,7 @@
       lastAccount = account;
       if (opts.onRoute) opts.onRoute(r.name);
 
-      if (!state.accounts || r.name === 'guest') { Casual.start(fresh(), { storage: storage, words: ctx.words }); return; }
+      if (!state.accounts || r.name === 'guest') { Casual.start(fresh(), { storage: storage, words: ctx.words, accounts: !!state.accounts }); return; }
       if (r.name === 'register') { Account.renderRegister(fresh(), ctx); }
       else if (r.name === 'forgot') { Account.renderForgot(fresh(), ctx); }
       else if (r.name === 'resend') { Account.renderResend(fresh(), ctx); }
@@ -164,7 +164,7 @@
         // A friend's card's "Play <nickname>" hands that friend over once.
         var pw = ctx.playWith || null;
         ctx.playWith = null;
-        Casual.start(fresh(), { storage: storage, words: ctx.words, player: p, ctx: ctx, net: Net, playWith: pw,
+        Casual.start(fresh(), { storage: storage, words: ctx.words, accounts: true, player: p, ctx: ctx, net: Net, playWith: pw,
           onRelogin: function () { ctx.setPlayer(null); ctx.go(''); } });
         return;
       }

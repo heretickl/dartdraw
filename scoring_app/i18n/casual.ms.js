@@ -75,6 +75,9 @@ var DD_CASUAL_MS = {
   change: 'TUKAR',
   back: 'Kembali',
   settings: 'Tetapan',
+  help: 'Bantuan',
+  tipsAgain: 'Tunjuk tip semula',
+  tipsReset: 'Tip akan ditunjuk semula',
 
   /* the opening bull */
   bullOne: 'Satu dart setiap pemain',
@@ -163,6 +166,7 @@ var DD_CASUAL_MS = {
 
   /* player accounts: the login and account screens (account.js) and the logged-in home (app.js) */
   accTag: 'SKOR',
+  lang: 'ms',
   langGroup: 'Language / Bahasa',
   langEN: 'EN',
   langBM: 'BM',
