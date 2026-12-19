@@ -32,17 +32,17 @@ body{overscroll-behavior:none}
 .cs .go{height:78px;margin:0 8px 2px;font-size:40px;border-radius:18px}
 /* No screen scrolls (owner 2026-12-19). Choice legs are tiles that flip 501 / Cricket when tapped; the Choice leg is a
    dashed BULL tile. A wide window (a tablet or phone on its side) has two columns: players and Start left, picks right. */
-.cs h3.lh{margin:18px 8px 10px}
-.cs .legs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:0 8px}
-.cs .lt{height:84px;border-radius:14px;border:2px solid rgba(255,255,255,.3);background:rgba(14,20,28,.75);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:#fff;min-width:0}
-.cs .lt span{font:500 16px var(--man);color:#cfd8e1;white-space:nowrap}
-.cs .lt b{font:700 28px/1 var(--bar);white-space:nowrap}
-.cs .lt.x01{border-color:#4fc0ff;background:linear-gradient(180deg,#1f8dff,#0a5fd6);box-shadow:0 0 14px rgba(30,140,255,.5)}
-.cs .lt.x01 span{color:#e6f3ff}
-.cs .lt.cricket{border-color:#2fd08a;background:rgba(10,60,38,.6)}
-.cs .lt.cricket b{color:#8ff5c4}
-.cs .lt.dec{border:2px dashed #ffc61a;background:none}
-.cs .lt.dec b{color:#ffe08a}
+.cs h3.lh{margin:12px 8px 8px}
+.cs .legs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 8px}
+.cs .legs.n3,.cs .legs.n1{grid-template-columns:repeat(3,minmax(0,1fr))}
+.cs .lt{height:80px;box-sizing:border-box;border-radius:14px;border:2px solid rgba(255,255,255,.22);background:rgba(14,20,28,.75);display:flex;flex-direction:column;justify-content:center;gap:5px;padding:5px 7px;color:#fff;min-width:0}
+.cs .lt .ln{font:700 17px var(--man);letter-spacing:.06em;color:#e6edf3;text-align:center;white-space:nowrap}
+.cs .lt .sw{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.cs .lt .lg{margin:0;height:42px;min-width:0;border:0;border-radius:10px;background:#1b232d;color:#8fa0b0;font:700 19px/1 var(--bar);letter-spacing:.02em;cursor:pointer;padding:0 2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cs .lt .lg.lg-x01.on{background:linear-gradient(180deg,#1f8dff,#0a5fd6);color:#fff;box-shadow:0 0 12px rgba(30,140,255,.5)}
+.cs .lt .lg.lg-cricket.on{background:#1d8f5c;color:#fff;box-shadow:0 0 12px rgba(47,208,138,.45)}
+.cs .lt.dec{border:2px dashed #ffc61a;background:none;align-items:center}
+.cs .lt.dec b{font:700 19px/1.1 var(--bar);color:#ffe08a;text-align:center}
 .dds.cs.csw{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:1fr;padding:14px 30px 18px;column-gap:40px}
 .dds.cs.csw .wl,.dds.cs.csw .wr{display:flex;flex-direction:column;min-height:0}
 .dds.cs.csw h3{margin:14px 8px 10px}
@@ -51,3 +51,10 @@ body{overscroll-behavior:none}
 .dds.cs.csw.cw .dds-hd{height:84px}
 .dds.cs.csw.cw .first{margin-top:12px}
 .dds.cs.csw.cw .games .opt{height:92px}.dds.cs.csw.cw .bests .opt{height:76px}
+/* a phone on its side: the leg boxes are shorter so best of 9 fits beside the players (owner 2026-12-19) */
+.dds.cs.csw .lt{height:56px;gap:2px;padding:3px 6px}
+.dds.cs.csw .lt .ln{font-size:15px}
+.dds.cs.csw .lt .lg{height:32px;font-size:16px}
+.dds.cs.csw .lt.dec b{font-size:16px}
+.dds.cs.csw h3.lh{margin:6px 8px 6px}
+.dds.cs.csw .legs{gap:6px}

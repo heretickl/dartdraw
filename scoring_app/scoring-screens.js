@@ -170,10 +170,11 @@
     return (d.m === 3 ? 'T' : d.m === 2 ? 'D' : '') + d.n;
   }
   function shown(cur, w) { return [0, 1, 2].map(function (i) { return dartName(cur[i], w); }).join(' • '); }
-  function dartsBar(o) {
+  // noShown: the darts line is shown in a THIS TURN box instead (upright Cricket), so the bar is only UNDO and ENTER.
+  function dartsBar(o, noShown) {
     var w = o.words, cur = o.cur || [];
-    return '<section class="dbar"><button class="dk undo"' + act('undo') + '>' + ICON.undo + '<span>' + esc(w.undo) + '</span></button>'
-      + '<div class="shown">' + esc(shown(cur, w)) + '</div>'
+    return '<section class="dbar' + (noShown ? ' two' : '') + '"><button class="dk undo"' + act('undo') + '>' + ICON.undo + '<span>' + esc(w.undo) + '</span></button>'
+      + (noShown ? '' : '<div class="shown">' + esc(shown(cur, w)) + '</div>')
       + '<button class="red enter"' + act('enter') + (cur.length ? '' : ' disabled') + '>' + ICON.check + '<span>' + esc(w.enter) + '</span></button></section>';
   }
 
@@ -190,6 +191,16 @@
     return '<section class="panel turnp"><div class="ttl">' + esc(w.thisTurn) + '</div>'
       + '<div class="line"><span class="who">' + esc(fmt(w.toThrow, { name: up(v.sides[s].name) })) + '</span><span class="scored">' + esc(fmt(w.scoredSoFar, { n: scored })) + '</span><span class="after">' + (busted ? esc(w.bust) : esc(w.leftAfter) + ' ' + after) + '</span></div>'
       + '<div class="slots">' + slots + '</div>' + hintLine(cur.length && o.hintFor ? { hint: o.hintFor(after, 3 - cur.length) } : v) + '</section>';
+  }
+  /* Upright Cricket's THIS TURN box (owner 2026-12-20): who throws and the three darts, under the names and scores. */
+  function cricketTurnBox(v, o) {
+    var w = o.words, cur = o.cur || [];
+    var slots = [0, 1, 2].map(function (i) {
+      return '<div class="slot' + (i === cur.length ? ' now' : '') + '"><span>' + esc(fmt(w.dartN, { n: i + 1 })) + '</span><b>' + esc(dartName(cur[i], w)) + '</b></div>';
+    }).join('');
+    return '<section class="panel turnp cturnp"><div class="ttl">' + esc(w.thisTurn) + '</div>'
+      + '<div class="line"><span class="who">' + esc(fmt(w.toThrow, { name: up(v.sides[v.throwing].name) })) + '</span></div>'
+      + '<div class="slots">' + slots + '</div></section>';
   }
   function multsRow(o) {
     var w = o.words, mult = o.mult || 1;
@@ -244,7 +255,7 @@
     });
     var miss = '<button class="key miss"' + act('miss') + '>' + esc(w.miss) + '</button>';
     return ['<section class="panel cricket"><div class="chd"><span>' + esc(up(v.sides.a.name)) + '</span><span>' + esc(w.darts) + '</span><span>'
-      + esc(up(v.sides.b.name)) + '</span></div>' + rows + (missLeft ? '' : miss) + '</section>', (missLeft ? miss : '') + dartsBar(o)];
+      + esc(up(v.sides.b.name)) + '</span></div>' + rows + (missLeft ? '' : miss) + '</section>', (missLeft ? miss : '') + dartsBar(o, !!o.cricketTurnBox)];
   }
 
   /* ---------- bulls and Choice ---------- */
@@ -414,9 +425,11 @@
     }
     function card(s, cls, label) {
       var st = v.sides[s], lines = '';
-      if (st.avg3 !== null) lines += '<p>' + esc(fmt(w.avgLine, { avg: st.avg3, f9: st.first9 === null ? '–' : st.first9 })) + '</p>';
-      if (st.mpr !== null) lines += '<p>' + esc(fmt(w.mprLine, { mpr: st.mpr })) + '</p>';
-      if (best(s) !== null) lines += '<p>' + esc(fmt(w.bestLeg, { n: best(s) })) + '</p>';
+      // Each stat is kept whole ("First 9 46.3" never splits); a line wraps only between stats (owner 2026-12-19).
+      var line = function (t) { return '<p>' + String(t).split(' • ').map(function (x) { return '<span class="st">' + esc(x) + '</span>'; }).join(' • ') + '</p>'; };
+      if (st.avg3 !== null) lines += line(fmt(w.avgLine, { avg: st.avg3, f9: st.first9 === null ? '–' : st.first9 }));
+      if (st.mpr !== null) lines += line(fmt(w.mprLine, { mpr: st.mpr }));
+      if (best(s) !== null) lines += line(fmt(w.bestLeg, { n: best(s) }));
       return '<div class="sc2 ' + cls + ' side-' + s + '"><span class="lbl">' + esc(label) + '</span><span class="nm">' + esc(st.name) + '</span>' + lines + '</div>';
     }
     var rows = v.legs.map(function (l) {
@@ -469,12 +482,13 @@
       // keys on the right have the whole height (owner 2026-11-07).
       wide = !!o.wide; cw = wide && !!o.compactWide;
       var easy = (o.mode || 'total') === 'darts';
-      var parts = v.game === 'cricket' ? cricketParts(v, o, cw).reverse()
+      var upCricket = v.game === 'cricket' && !wide;
+      var parts = v.game === 'cricket' ? cricketParts(v, upCricket ? Object.assign({}, o, { cricketTurnBox: true }) : o, cw).reverse()
         : cw ? (easy ? x01DartsCompact(v, o) : totalPadCompact(v, o))
         : easy ? x01DartsParts(v, o) : [last3(v, o, !!o.wide), totalPad(v, o)];
       var top = (cw ? header(o, true) : '') + cards(v, o) + modeSwitch(v, o);
       body = wide ? '<div class="wl">' + top + parts[0] + '</div><div class="wr">' + parts[1] + '</div>'
-        : top + (v.game === 'cricket' ? parts[1] + parts[0] : parts[0] + parts[1]);
+        : top + (v.game === 'cricket' ? cricketTurnBox(v, o) + parts[1] + parts[0] : parts[0] + parts[1]);
       if (v.pending) pops = whichDart(v, o);
       else if (v.askBust) pops = bustAsk(v, o);
     }

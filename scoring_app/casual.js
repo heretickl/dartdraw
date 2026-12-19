@@ -144,16 +144,20 @@
     var bests = BESTS.map(function (n) {
       return '<button class="opt' + (picks.bestOf === n ? ' on' : '') + '" data-cs="best" data-v="' + n + '"><b>' + n + '</b><span>' + esc(n === 1 ? w.leg1 : w.legsN) + '</span></button>';
     }).join('');
-    // Choice: pick 501 or Cricket for every leg but the last, which is always the Choice leg (owner 2026-11-04). Each leg
-    // is a tile that flips between the two games when tapped (owner 2026-12-19: one row per leg made setup scroll).
+    // Choice: pick 501 or Cricket for every leg but the last, which is always the Choice leg (owner 2026-11-04). Every leg
+    // shows both games as a small switch, the lit one is its game (owner 2026-12-19: a tap-to-flip tile did not say
+    // what a tap did).
     var legs = '';
     if (picks.game === 'choice') {
       for (var i = 0; i < picks.bestOf; i++) {
-        var lab = '<span>' + esc(fmt(w.legN, { n: i + 1 })) + '</span>';
+        var lab = '<span class="ln">' + esc(fmt(w.legN, { n: i + 1 })) + '</span>';
         if (i === picks.bestOf - 1) { legs += '<div class="lt dec" title="' + esc(w.legChoice) + '">' + lab + '<b>' + esc(w.legChoiceTile) + '</b></div>'; continue; }
         var g = picks.legs[i] === 'cricket' ? 'cricket' : 'x01';
-        legs += '<button class="lt ' + g + '" data-game="' + g + '" data-cs="leg" data-v="' + i + ':' + (g === 'x01' ? 'cricket' : 'x01') + '">' + lab
-          + '<b>' + esc(g === 'x01' ? w.game501 : w.gameCricket) + '</b></button>';
+        var sw = [['x01', w.game501], ['cricket', w.gameCricket]].map(function (o) {
+          var on = o[0] === g;
+          return '<button class="lg lg-' + o[0] + (on ? ' on' : '') + '" aria-pressed="' + on + '" data-cs="leg" data-v="' + i + ':' + o[0] + '">' + esc(o[1]) + '</button>';
+        }).join('');
+        legs += '<div class="lt" data-game="' + g + '">' + lab + '<div class="sw">' + sw + '</div></div>';
       }
       legs = '<h3 class="lh">' + esc(w.legsTap) + '</h3><div class="legs n' + picks.bestOf + '">' + legs + '</div>';
     }

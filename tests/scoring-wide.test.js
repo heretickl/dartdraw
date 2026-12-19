@@ -515,3 +515,41 @@ test('fit: the zoom is rounded down to 4 places (Galaxy Tab upright drew 0.004px
     assert.equal(el.style.zoom, 1.0389);
   });
 });
+
+// Match over on an iPad (owner photo 2026-12-19): the winner and runner-up cards had different heights and tops, and
+// "First 9" wrapped on one card only. Both cards now stretch to one height, start at the top, and keep each stat whole.
+test('summary: the two player cards share one height and top, and a stat never breaks across lines', () => {
+  const css = require('fs').readFileSync(require('path').join(__dirname, '..', 'scoring.css'), 'utf8');
+  assert.match(css, /\.dds \.sum \.top\{[^}]*align-items:stretch/);
+  assert.match(css, /\.dds \.sc2\{[^}]*justify-content:flex-start/);
+  const m = S.create({ format: S.formatFor({ game: '501', bestOf: 1 }), names: { a: 'Josh', b: 'Krystle' }, now: () => 1000 });
+  m.bull('a'); [180, 26, 180, 26, 141].forEach((t) => m.total(t)); m.finishDart(3);
+  assert.equal(m.view().winner, 'a');
+  const d = dom(m, {});
+  const lines = d.querySelectorAll('.sc2 p');
+  assert.ok(lines.length >= 2);
+  // "Avg 167 • First 9 167" is two whole stats, each in its own nowrap span
+  const avg = lines[0].querySelectorAll('.st').map((x) => x.textContent);
+  assert.deepEqual(avg, ['Avg 167', 'First 9 167']);
+  assert.match(css, /\.dds \.sc2 \.st\{white-space:nowrap\}/);
+});
+
+// Cricket upright (owner 2026-12-20): the darts keyed this turn sit under the names and scores, above the board, in
+// the same THIS TURN box as 501 Easy Mode; the bottom bar keeps only UNDO and ENTER. Wide screens are unchanged.
+test('cricket upright: THIS TURN box under the scores, above the board; the bottom bar has no darts line', () => {
+  const m = match('cricket'); m.bull('a');
+  const d = dom(m, { cur: [{ n: 20, m: 3 }, { n: 0, m: 1 }] });
+  const dds = d.querySelector('.dds');
+  const order = [...dds.children].map((e) => e.className.split(' ').slice(0, 2).join(' '));
+  const at = (c) => order.findIndex((x) => x.includes(c));
+  assert.ok(at('dds-cards') >= 0 && at('turnp') > at('dds-cards') && at('cricket') > at('turnp'), order.join(' | '));
+  const tp = d.querySelector('.turnp');
+  assert.match(tp.querySelector('.who').textContent, /AHMAD TO THROW/);
+  assert.deepEqual(tp.querySelectorAll('.slot b').map((b) => b.textContent), ['T20', 'M', '–']);
+  assert.ok(tp.querySelectorAll('.slot')[2].classList.contains('now'));
+  assert.equal(d.querySelector('.dbar .shown'), null);
+  assert.ok(d.querySelector('.dbar .undo') && d.querySelector('.dbar .enter'));
+  const wd = dom(m, { wide: true, cur: [{ n: 20, m: 3 }] });
+  assert.ok(wd.querySelector('.dbar .shown'), 'wide keeps its darts line');
+  assert.equal(wd.querySelector('.turnp'), null);
+});

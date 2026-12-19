@@ -154,3 +154,19 @@ test('upright play screens keep a 16px bottom padding (Easy Mode fits its 1232px
   const css = require('fs').readFileSync(require('path').join(__dirname, '..', 'scoring.css'), 'utf8');
   assert.match(css, /\.dds:not\(\.wide\)\{padding-bottom:16px\}/);
 });
+
+// scorecard.css registered "@property --a" as an angle for its spinning ring; that turned the game screen's --a
+// (Player 1's blue) into 0deg everywhere, so Player 1's Cricket marks went white and lost their strike-through (owner
+// photo 2026-12-19). No app stylesheet may register or animate a variable the game screens use.
+test('no app stylesheet registers or animates a game-screen colour variable', () => {
+  const fs = require('fs'), path = require('path');
+  const root = fs.readFileSync(path.join(__dirname, '..', 'scoring.css'), 'utf8');
+  const vars = [...new Set([...root.matchAll(/(--[a-z0-9-]+):/g)].map((m) => m[1]))];
+  for (const f of ['account.css', 'scorecard.css', 'friends.css', 'casual.css']) {
+    const css = fs.readFileSync(path.join(__dirname, '..', 'scoring_app', f), 'utf8');
+    for (const v of vars) {
+      assert.ok(!new RegExp('@property\\s+' + v + '\\b').test(css), f + ' registers ' + v);
+      assert.ok(!new RegExp('@keyframes[^}]*\\{[^}]*' + v + ':').test(css), f + ' animates ' + v);
+    }
+  }
+});

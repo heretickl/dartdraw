@@ -95,7 +95,8 @@ test('cricket: D left and T right of each number, no T for the bull, marks, clos
   assert.ok(rows[0].querySelector('.ma').classList.contains('closed'));
   assert.ok(d.querySelector('[data-act="miss"]'));
   assert.equal(d.querySelector('.topill'), null);
-  assert.equal(txt(d.querySelector('.shown')), '18 • – • –');
+  // upright: the darts keyed show in the THIS TURN box above the board (owner 2026-12-20)
+  assert.deepEqual([...d.querySelectorAll('.turnp .slot b')].map(txt), ['18', '–', '–']);
   assert.ok(d.querySelector('[data-act="enter"]'));
 });
 

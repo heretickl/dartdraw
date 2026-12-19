@@ -66,26 +66,35 @@ test('setup: names, game, best of, start (CSetup)', () => {
   assert.equal(s.q('#csA').value, 'Ahmad');
 });
 
-test('Choice: each leg\'s game is picked at setup as tiles that flip when tapped; the last leg is always the Choice leg (owner 2026-11-04, tiles 2026-12-19)', () => {
+test('Choice: every leg shows its own 501 | Cricket switch, the lit one is its game; the last leg is the decider (owner 2026-11-04, switch 2026-12-19)', () => {
   const store = memStore(), s = site(store);
   assert.equal(s.q('.legs'), null); // 501: no leg picks
   s.type('#csA', 'Ahmad'); s.type('#csB', 'Daniel');
   s.tap('[data-cs="game"][data-v="choice"]');
+  assert.equal(txt(s.q('.lh')), 'GAME FOR EACH LEG');
   const tiles = () => s.root.querySelectorAll('.legs .lt');
   const on = () => tiles().slice(0, -1).map((t) => t.getAttribute('data-game'));
+  const lit = () => tiles().slice(0, -1).map((t) => txt(t.querySelector('.lg.on')));
   assert.equal(tiles().length, 5);
-  assert.deepEqual(tiles().map((t) => txt(t.querySelector('span'))), ['LEG 1', 'LEG 2', 'LEG 3', 'LEG 4', 'LEG 5']);
+  assert.deepEqual(tiles().map((t) => txt(t.querySelector('.ln'))), ['LEG 1', 'LEG 2', 'LEG 3', 'LEG 4', 'LEG 5']);
+  // both games on every leg, exactly one lit
+  tiles().slice(0, -1).forEach((t, k) => {
+    const b = t.querySelectorAll('.lg');
+    assert.deepEqual(b.map((x) => txt(x)), ['501', 'CRICKET']);
+    assert.deepEqual(b.map((x) => x.getAttribute('data-v')), [k + ':x01', k + ':cricket']);
+    assert.equal(t.querySelectorAll('.lg.on').length, 1);
+    assert.equal(t.querySelector('.lg.on').getAttribute('aria-pressed'), 'true');
+  });
   assert.deepEqual(on(), ['x01', 'cricket', 'x01', 'cricket']);
-  assert.deepEqual(tiles().slice(0, -1).map((t) => txt(t.querySelector('b'))), ['501', 'CRICKET', '501', 'CRICKET']);
+  assert.deepEqual(lit(), ['501', 'CRICKET', '501', 'CRICKET']);
   const last = tiles()[4];
-  assert.ok(last.classList.contains('dec') && !last.getAttribute('data-cs'), 'the Choice leg cannot be tapped');
-  assert.equal(txt(last.querySelector('b')), 'BULL');
-  assert.equal(last.getAttribute('title'), 'CHOICE • Bull, then choose');
-  s.tap('.legs .lt[data-v="0:cricket"]'); s.tap('.legs .lt[data-v="1:x01"]');
+  assert.ok(last.classList.contains('dec'));
+  assert.equal(last.querySelectorAll('[data-cs]').length, 0, 'the decider cannot be changed');
+  assert.equal(txt(last.querySelector('b')), 'BULL, THEN CHOICE');
+  s.tap('.legs .lg[data-v="0:cricket"]'); s.tap('.legs .lg[data-v="1:x01"]');
   assert.deepEqual(on(), ['cricket', 'x01', 'x01', 'cricket']);
-  s.tap('.legs .lt[data-v="0:x01"]');
-  assert.deepEqual(on(), ['x01', 'x01', 'x01', 'cricket'], 'a second tap flips it back');
-  s.tap('.legs .lt[data-v="0:cricket"]');
+  s.tap('.legs .lg[data-v="0:cricket"]');
+  assert.deepEqual(on(), ['cricket', 'x01', 'x01', 'cricket'], 'tapping the lit game keeps it');
   s.tap('[data-cs="best"][data-v="3"]');
   assert.equal(tiles().length, 3);
   assert.deepEqual(on(), ['cricket', 'x01']); // the picks are kept when best of changes

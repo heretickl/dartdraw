@@ -162,6 +162,7 @@
 .dds .grid .k{height:50px;font-size:32px}.dds .grid .k.sm{font-size:25px}.dds .grid .k.bust{font-size:19px}
 .dds .dbar{margin-top:16px;display:grid;grid-template-columns:140px 1fr 166px;gap:14px;height:76px}
 .dds:not(.wide){padding-bottom:16px}
+.dds .dbar.two{grid-template-columns:200px 1fr}
 .dds .dbar .undo{border-radius:18px;display:flex;align-items:center;justify-content:center;gap:8px;font:700 28px var(--bar)}
 .dds .dbar .shown{border-radius:18px;border:2.5px solid #22b4ff;background:rgba(8,18,30,.8);box-shadow:0 0 16px rgba(34,176,255,.4);display:flex;align-items:center;justify-content:center;font:700 38px var(--bar)}
 .dds .dbar .enter{display:flex;align-items:center;justify-content:center;gap:10px;font-size:34px}
@@ -256,8 +257,10 @@
 
 /* the end of the match */
 .dds-hd .pill.over{color:#4dff8f;background:#0f5a2c;box-shadow:0 0 12px rgba(61,240,138,.35)}
-.dds .sum .top{display:grid;grid-template-columns:minmax(0,1fr) 104px minmax(0,1fr);gap:12px;align-items:center}
-.dds .sc2{border-radius:18px;padding:12px 17px;display:flex;min-width:0;flex-direction:column;gap:2px;min-height:170px;justify-content:center}
+.dds .sum .top{display:grid;grid-template-columns:minmax(0,1fr) 104px minmax(0,1fr);gap:12px;align-items:stretch}
+.dds .sum .top .lbox{align-self:center}
+.dds .sc2 .st{white-space:nowrap}
+.dds .sc2{border-radius:18px;padding:12px 17px;display:flex;min-width:0;flex-direction:column;gap:2px;min-height:170px;justify-content:flex-start}
 .dds .sc2.side-a{border:3px solid #22b4ff;background:linear-gradient(180deg,rgba(14,40,70,.55),rgba(6,16,30,.65));box-shadow:0 0 22px rgba(34,176,255,.8),inset 0 0 20px rgba(34,176,255,.25)}
 .dds .sc2.side-b{border:3px solid #ffc61a;background:linear-gradient(180deg,rgba(70,55,8,.45),rgba(25,19,2,.6));box-shadow:0 0 22px rgba(255,190,20,.75),inset 0 0 20px rgba(255,190,20,.2)}
 .dds .sc2 .lbl{font:700 24px var(--bar)}.dds .sc2.win .lbl{color:var(--green)}.dds .sc2.run.side-b .lbl{color:var(--b)}.dds .sc2.run.side-a .lbl{color:var(--a)}
@@ -458,17 +461,17 @@ body{overscroll-behavior:none}
 .cs .go{height:78px;margin:0 8px 2px;font-size:40px;border-radius:18px}
 /* No screen scrolls (owner 2026-12-19). Choice legs are tiles that flip 501 / Cricket when tapped; the Choice leg is a
    dashed BULL tile. A wide window (a tablet or phone on its side) has two columns: players and Start left, picks right. */
-.cs h3.lh{margin:18px 8px 10px}
-.cs .legs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:0 8px}
-.cs .lt{height:84px;border-radius:14px;border:2px solid rgba(255,255,255,.3);background:rgba(14,20,28,.75);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:#fff;min-width:0}
-.cs .lt span{font:500 16px var(--man);color:#cfd8e1;white-space:nowrap}
-.cs .lt b{font:700 28px/1 var(--bar);white-space:nowrap}
-.cs .lt.x01{border-color:#4fc0ff;background:linear-gradient(180deg,#1f8dff,#0a5fd6);box-shadow:0 0 14px rgba(30,140,255,.5)}
-.cs .lt.x01 span{color:#e6f3ff}
-.cs .lt.cricket{border-color:#2fd08a;background:rgba(10,60,38,.6)}
-.cs .lt.cricket b{color:#8ff5c4}
-.cs .lt.dec{border:2px dashed #ffc61a;background:none}
-.cs .lt.dec b{color:#ffe08a}
+.cs h3.lh{margin:12px 8px 8px}
+.cs .legs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 8px}
+.cs .legs.n3,.cs .legs.n1{grid-template-columns:repeat(3,minmax(0,1fr))}
+.cs .lt{height:80px;box-sizing:border-box;border-radius:14px;border:2px solid rgba(255,255,255,.22);background:rgba(14,20,28,.75);display:flex;flex-direction:column;justify-content:center;gap:5px;padding:5px 7px;color:#fff;min-width:0}
+.cs .lt .ln{font:700 17px var(--man);letter-spacing:.06em;color:#e6edf3;text-align:center;white-space:nowrap}
+.cs .lt .sw{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.cs .lt .lg{margin:0;height:42px;min-width:0;border:0;border-radius:10px;background:#1b232d;color:#8fa0b0;font:700 19px/1 var(--bar);letter-spacing:.02em;cursor:pointer;padding:0 2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cs .lt .lg.lg-x01.on{background:linear-gradient(180deg,#1f8dff,#0a5fd6);color:#fff;box-shadow:0 0 12px rgba(30,140,255,.5)}
+.cs .lt .lg.lg-cricket.on{background:#1d8f5c;color:#fff;box-shadow:0 0 12px rgba(47,208,138,.45)}
+.cs .lt.dec{border:2px dashed #ffc61a;background:none;align-items:center}
+.cs .lt.dec b{font:700 19px/1.1 var(--bar);color:#ffe08a;text-align:center}
 .dds.cs.csw{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:1fr;padding:14px 30px 18px;column-gap:40px}
 .dds.cs.csw .wl,.dds.cs.csw .wr{display:flex;flex-direction:column;min-height:0}
 .dds.cs.csw h3{margin:14px 8px 10px}
@@ -477,6 +480,13 @@ body{overscroll-behavior:none}
 .dds.cs.csw.cw .dds-hd{height:84px}
 .dds.cs.csw.cw .first{margin-top:12px}
 .dds.cs.csw.cw .games .opt{height:92px}.dds.cs.csw.cw .bests .opt{height:76px}
+/* a phone on its side: the leg boxes are shorter so best of 9 fits beside the players (owner 2026-12-19) */
+.dds.cs.csw .lt{height:56px;gap:2px;padding:3px 6px}
+.dds.cs.csw .lt .ln{font-size:15px}
+.dds.cs.csw .lt .lg{height:32px;font-size:16px}
+.dds.cs.csw .lt.dec b{font-size:16px}
+.dds.cs.csw h3.lh{margin:6px 8px 6px}
+.dds.cs.csw .legs{gap:6px}
 </style>
 </head>
 <body>
@@ -506,8 +516,8 @@ var DD_CASUAL_EN = {
   legsN: 'LEGS',
   legN: 'LEG {n}',
   legChoice: 'CHOICE • Bull, then choose',
-  legChoiceTile: 'BULL',
-  legsTap: 'LEGS · TAP TO SWITCH',
+  legChoiceTile: 'BULL, THEN CHOICE',
+  legsTap: 'GAME FOR EACH LEG',
   firstTo: 'First to {n} legs wins.',
   firstTo1: 'One leg wins.',
   nextBull: 'Next: a bull throw to see who starts.',
@@ -1902,10 +1912,11 @@ if (typeof module === 'object' && module.exports) module.exports = DD_CASUAL_EN;
     return (d.m === 3 ? 'T' : d.m === 2 ? 'D' : '') + d.n;
   }
   function shown(cur, w) { return [0, 1, 2].map(function (i) { return dartName(cur[i], w); }).join(' • '); }
-  function dartsBar(o) {
+  // noShown: the darts line is shown in a THIS TURN box instead (upright Cricket), so the bar is only UNDO and ENTER.
+  function dartsBar(o, noShown) {
     var w = o.words, cur = o.cur || [];
-    return '<section class="dbar"><button class="dk undo"' + act('undo') + '>' + ICON.undo + '<span>' + esc(w.undo) + '</span></button>'
-      + '<div class="shown">' + esc(shown(cur, w)) + '</div>'
+    return '<section class="dbar' + (noShown ? ' two' : '') + '"><button class="dk undo"' + act('undo') + '>' + ICON.undo + '<span>' + esc(w.undo) + '</span></button>'
+      + (noShown ? '' : '<div class="shown">' + esc(shown(cur, w)) + '</div>')
       + '<button class="red enter"' + act('enter') + (cur.length ? '' : ' disabled') + '>' + ICON.check + '<span>' + esc(w.enter) + '</span></button></section>';
   }
 
@@ -1922,6 +1933,16 @@ if (typeof module === 'object' && module.exports) module.exports = DD_CASUAL_EN;
     return '<section class="panel turnp"><div class="ttl">' + esc(w.thisTurn) + '</div>'
       + '<div class="line"><span class="who">' + esc(fmt(w.toThrow, { name: up(v.sides[s].name) })) + '</span><span class="scored">' + esc(fmt(w.scoredSoFar, { n: scored })) + '</span><span class="after">' + (busted ? esc(w.bust) : esc(w.leftAfter) + ' ' + after) + '</span></div>'
       + '<div class="slots">' + slots + '</div>' + hintLine(cur.length && o.hintFor ? { hint: o.hintFor(after, 3 - cur.length) } : v) + '</section>';
+  }
+  /* Upright Cricket's THIS TURN box (owner 2026-12-20): who throws and the three darts, under the names and scores. */
+  function cricketTurnBox(v, o) {
+    var w = o.words, cur = o.cur || [];
+    var slots = [0, 1, 2].map(function (i) {
+      return '<div class="slot' + (i === cur.length ? ' now' : '') + '"><span>' + esc(fmt(w.dartN, { n: i + 1 })) + '</span><b>' + esc(dartName(cur[i], w)) + '</b></div>';
+    }).join('');
+    return '<section class="panel turnp cturnp"><div class="ttl">' + esc(w.thisTurn) + '</div>'
+      + '<div class="line"><span class="who">' + esc(fmt(w.toThrow, { name: up(v.sides[v.throwing].name) })) + '</span></div>'
+      + '<div class="slots">' + slots + '</div></section>';
   }
   function multsRow(o) {
     var w = o.words, mult = o.mult || 1;
@@ -1976,7 +1997,7 @@ if (typeof module === 'object' && module.exports) module.exports = DD_CASUAL_EN;
     });
     var miss = '<button class="key miss"' + act('miss') + '>' + esc(w.miss) + '</button>';
     return ['<section class="panel cricket"><div class="chd"><span>' + esc(up(v.sides.a.name)) + '</span><span>' + esc(w.darts) + '</span><span>'
-      + esc(up(v.sides.b.name)) + '</span></div>' + rows + (missLeft ? '' : miss) + '</section>', (missLeft ? miss : '') + dartsBar(o)];
+      + esc(up(v.sides.b.name)) + '</span></div>' + rows + (missLeft ? '' : miss) + '</section>', (missLeft ? miss : '') + dartsBar(o, !!o.cricketTurnBox)];
   }
 
   /* ---------- bulls and Choice ---------- */
@@ -2146,9 +2167,11 @@ if (typeof module === 'object' && module.exports) module.exports = DD_CASUAL_EN;
     }
     function card(s, cls, label) {
       var st = v.sides[s], lines = '';
-      if (st.avg3 !== null) lines += '<p>' + esc(fmt(w.avgLine, { avg: st.avg3, f9: st.first9 === null ? '–' : st.first9 })) + '</p>';
-      if (st.mpr !== null) lines += '<p>' + esc(fmt(w.mprLine, { mpr: st.mpr })) + '</p>';
-      if (best(s) !== null) lines += '<p>' + esc(fmt(w.bestLeg, { n: best(s) })) + '</p>';
+      // Each stat is kept whole ("First 9 46.3" never splits); a line wraps only between stats (owner 2026-12-19).
+      var line = function (t) { return '<p>' + String(t).split(' • ').map(function (x) { return '<span class="st">' + esc(x) + '</span>'; }).join(' • ') + '</p>'; };
+      if (st.avg3 !== null) lines += line(fmt(w.avgLine, { avg: st.avg3, f9: st.first9 === null ? '–' : st.first9 }));
+      if (st.mpr !== null) lines += line(fmt(w.mprLine, { mpr: st.mpr }));
+      if (best(s) !== null) lines += line(fmt(w.bestLeg, { n: best(s) }));
       return '<div class="sc2 ' + cls + ' side-' + s + '"><span class="lbl">' + esc(label) + '</span><span class="nm">' + esc(st.name) + '</span>' + lines + '</div>';
     }
     var rows = v.legs.map(function (l) {
@@ -2201,12 +2224,13 @@ if (typeof module === 'object' && module.exports) module.exports = DD_CASUAL_EN;
       // keys on the right have the whole height (owner 2026-11-07).
       wide = !!o.wide; cw = wide && !!o.compactWide;
       var easy = (o.mode || 'total') === 'darts';
-      var parts = v.game === 'cricket' ? cricketParts(v, o, cw).reverse()
+      var upCricket = v.game === 'cricket' && !wide;
+      var parts = v.game === 'cricket' ? cricketParts(v, upCricket ? Object.assign({}, o, { cricketTurnBox: true }) : o, cw).reverse()
         : cw ? (easy ? x01DartsCompact(v, o) : totalPadCompact(v, o))
         : easy ? x01DartsParts(v, o) : [last3(v, o, !!o.wide), totalPad(v, o)];
       var top = (cw ? header(o, true) : '') + cards(v, o) + modeSwitch(v, o);
       body = wide ? '<div class="wl">' + top + parts[0] + '</div><div class="wr">' + parts[1] + '</div>'
-        : top + (v.game === 'cricket' ? parts[1] + parts[0] : parts[0] + parts[1]);
+        : top + (v.game === 'cricket' ? cricketTurnBox(v, o) + parts[1] + parts[0] : parts[0] + parts[1]);
       if (v.pending) pops = whichDart(v, o);
       else if (v.askBust) pops = bustAsk(v, o);
     }
@@ -2571,16 +2595,20 @@ if (typeof module === 'object' && module.exports) module.exports = DD_CASUAL_EN;
     var bests = BESTS.map(function (n) {
       return '<button class="opt' + (picks.bestOf === n ? ' on' : '') + '" data-cs="best" data-v="' + n + '"><b>' + n + '</b><span>' + esc(n === 1 ? w.leg1 : w.legsN) + '</span></button>';
     }).join('');
-    // Choice: pick 501 or Cricket for every leg but the last, which is always the Choice leg (owner 2026-11-04). Each leg
-    // is a tile that flips between the two games when tapped (owner 2026-12-19: one row per leg made setup scroll).
+    // Choice: pick 501 or Cricket for every leg but the last, which is always the Choice leg (owner 2026-11-04). Every leg
+    // shows both games as a small switch, the lit one is its game (owner 2026-12-19: a tap-to-flip tile did not say
+    // what a tap did).
     var legs = '';
     if (picks.game === 'choice') {
       for (var i = 0; i < picks.bestOf; i++) {
-        var lab = '<span>' + esc(fmt(w.legN, { n: i + 1 })) + '</span>';
+        var lab = '<span class="ln">' + esc(fmt(w.legN, { n: i + 1 })) + '</span>';
         if (i === picks.bestOf - 1) { legs += '<div class="lt dec" title="' + esc(w.legChoice) + '">' + lab + '<b>' + esc(w.legChoiceTile) + '</b></div>'; continue; }
         var g = picks.legs[i] === 'cricket' ? 'cricket' : 'x01';
-        legs += '<button class="lt ' + g + '" data-game="' + g + '" data-cs="leg" data-v="' + i + ':' + (g === 'x01' ? 'cricket' : 'x01') + '">' + lab
-          + '<b>' + esc(g === 'x01' ? w.game501 : w.gameCricket) + '</b></button>';
+        var sw = [['x01', w.game501], ['cricket', w.gameCricket]].map(function (o) {
+          var on = o[0] === g;
+          return '<button class="lg lg-' + o[0] + (on ? ' on' : '') + '" aria-pressed="' + on + '" data-cs="leg" data-v="' + i + ':' + o[0] + '">' + esc(o[1]) + '</button>';
+        }).join('');
+        legs += '<div class="lt" data-game="' + g + '">' + lab + '<div class="sw">' + sw + '</div></div>';
       }
       legs = '<h3 class="lh">' + esc(w.legsTap) + '</h3><div class="legs n' + picks.bestOf + '">' + legs + '</div>';
     }
