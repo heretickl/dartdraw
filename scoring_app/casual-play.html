@@ -2636,7 +2636,7 @@ var DD_HELP_EN = {
     { id: 'choice', title: 'Choice matches', related: ['setup', 'bull', 'cricket'], body: [
       'In a Choice match each leg is either 501 or Cricket.',
       'At setup, every leg has its own 501 | CRICKET switch. The lit side is the game for that leg.',
-      'The last leg is the decider: the players throw at the bull again, and the winner picks the game. The other player throws first.'
+      'The last leg is the decider: the players throw at the bull again. The closest player chooses: start the leg (the other player then picks 501 or Cricket), or pick the game (the other player throws first).'
     ] },
     { id: 'settings', title: 'Settings and the screen', related: ['normal', 'easy', 'first'], body: [
       'Tap the gear at the top right to open settings.',
@@ -2674,7 +2674,7 @@ var DD_HELP_EN = {
   tips: {
     setup: 'Type both names, pick a game and how many legs, then tap START GAME.',
     bull: 'Each player throws one dart at the bull. Tap who was closest.',
-    choice: 'The bull winner picks the game for this leg.',
+    choice: 'The player closest to the bull chooses: start the leg, or pick the game.',
     normal: 'Type the turn’s total, or tap a quick score, then ENTER.',
     easy: 'Pick Single, Double or Treble, then tap the number. Three darts, then ENTER.',
     cricket: 'Tap D or T beside a number, or the number for a single. Three darts, then ENTER.',
@@ -2716,20 +2716,26 @@ if (typeof module === 'object' && module.exports) module.exports = DD_HELP_EN;
 
   /* Seen tips: a JSON list in localStorage, and a copy in memory for when the phone blocks storage (then each tip
      shows at most once per page load). */
-  var memSeen = {};
-  function readSeen(storage) {   // null when the phone blocks storage
-    try { var a = JSON.parse(storage.getItem(TIPS_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return null; }
+  /* Seen tips: a JSON list in localStorage, and always a copy in page memory per storage, so a phone that blocks
+     storage (the app's stand-in never keeps anything) still shows each tip at most once per page load. */
+  var mem = typeof WeakMap === 'function' ? new WeakMap() : null, memAny = {};
+  function memFor(storage) {
+    if (!mem || !storage || typeof storage !== 'object') return memAny;
+    var m = mem.get(storage); if (!m) { m = {}; mem.set(storage, m); } return m;
   }
-  function tipSeen(storage, key) { var a = readSeen(storage); return a ? a.indexOf(key) >= 0 : !!memSeen[key]; }
+  function readSeen(storage) {
+    try { var a = JSON.parse(storage.getItem(TIPS_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; }
+  }
+  function tipSeen(storage, key) { return !!memFor(storage)[key] || readSeen(storage).indexOf(key) >= 0; }
   function markTip(storage, key) {
+    memFor(storage)[key] = true;
     var a = readSeen(storage);
-    if (!a) { memSeen[key] = true; return; }
     if (a.indexOf(key) < 0) a.push(key);
-    try { storage.setItem(TIPS_KEY, JSON.stringify(a)); } catch (e) { memSeen[key] = true; }
+    try { storage.setItem(TIPS_KEY, JSON.stringify(a)); } catch (e) { /* blocked: page memory only */ }
   }
   function resetTips(storage) {
-    memSeen = {};
-    try { storage.removeItem(TIPS_KEY); } catch (e) { /* blocked: memory only */ }
+    var m = memFor(storage); Object.keys(m).forEach(function (k) { delete m[k]; });
+    try { storage.removeItem(TIPS_KEY); } catch (e) { /* blocked: page memory only */ }
   }
 
   function esc(s) {
@@ -2834,11 +2840,7 @@ if (typeof module === 'object' && module.exports) module.exports = DD_HELP_EN;
     markTip(opts.storage, opts.key);
     var el = doc.createElement('div');
     el.className = 'ddh-tip';
-    if (typeof opts.top === 'number' && opts.top > 0) el.style.top = opts.top + 'px';   // under the screen's header, so ? and the gear stay free
-    // A wide screen: inside its left column (scores), never over the keys on the right
-    if (typeof opts.left === 'number' && typeof opts.width === 'number' && opts.width > 0) {
-      el.style.left = opts.left + 'px'; el.style.width = opts.width + 'px'; el.style.transform = 'none';
-    }
+    place(el, opts);
     el.setAttribute('role', 'status');
     el.innerHTML = '<p>' + esc(text) + '</p><div class="row"><button class="ddh-more">' + esc(opts.hw.ui.moreHelp) + '</button>'
       + '<button class="ddh-got">' + esc(opts.hw.ui.gotIt) + '</button></div>';
@@ -2852,6 +2854,16 @@ if (typeof module === 'object' && module.exports) module.exports = DD_HELP_EN;
     tipEl = el;
     return true;
   }
+  /* top: under the screen's header, so ? and the gear stay free; left/width: a wide screen's left column (scores),
+     never over the keys on the right. Without them: the CSS place (top, centred). */
+  function place(el, pos) {
+    var st = el.style;
+    st.top = typeof pos.top === 'number' && pos.top > 0 ? pos.top + 'px' : '';
+    if (typeof pos.left === 'number' && typeof pos.width === 'number' && pos.width > 0) { st.left = pos.left + 'px'; st.width = pos.width + 'px'; st.transform = 'none'; }
+    else { st.left = ''; st.width = ''; st.transform = ''; }
+  }
+  function placeTip(pos) { if (tipEl && tipEl.parentNode) place(tipEl, pos || {}); }
+  function tipOpen() { return !!(tipEl && tipEl.parentNode); }
   function closeTip() {
     if (tipEl && tipEl.parentNode) tipEl.parentNode.removeChild(tipEl);
     tipEl = null;
@@ -2859,7 +2871,7 @@ if (typeof module === 'object' && module.exports) module.exports = DD_HELP_EN;
 
   return {
     topics: topics, topicFor: topicFor, search: search, tipSeen: tipSeen, markTip: markTip, resetTips: resetTips, TIPS_KEY: TIPS_KEY,
-    open: open, isOpen: isOpen, esc: esc, tip: tip, closeTip: closeTip
+    open: open, isOpen: isOpen, esc: esc, tip: tip, closeTip: closeTip, placeTip: placeTip, tipOpen: tipOpen
   };
 }));
 </script>
@@ -3081,13 +3093,24 @@ if (typeof module === 'object' && module.exports) module.exports = DD_HELP_EN;
     var Help = g().DDHelp || null, hw = Help ? g()[w.lang === 'ms' ? 'DD_HELP_MS' : 'DD_HELP_EN'] || g().DD_HELP_EN || null : null;
     var helpWin = opts.win || (typeof window !== 'undefined' ? window : null), doc = root.ownerDocument || (typeof document !== 'undefined' ? document : null);
     function openHelp(key) { if (hw && doc) Help.open(doc, { hw: hw, topic: Help.topicFor(key), accounts: !!(opts.accounts || player), win: helpWin, inGame: !!match }); }
-    function showTip(key) {
-      if (!hw || !doc) return;
+    /* A tip belongs to the screen it was shown on (tipKey): it goes when the screen changes, a pop-up opens or a dart
+       is keyed, and it moves with the screen when the device turns. */
+    var tipKey = null;
+    function tipPos() {
       var hd = root.querySelector('.dds-hd'), r = hd && hd.getBoundingClientRect ? hd.getBoundingClientRect() : null;
       var col = root.querySelector('.dds.wide .wl'), c = col && col.getBoundingClientRect ? col.getBoundingClientRect() : null;
-      var t = { key: key, hw: hw, storage: storage, onMore: openHelp, top: r && r.bottom ? Math.round(r.bottom) + 6 : null };
+      var t = { top: r && r.bottom ? Math.round(r.bottom) + 6 : null };
       if (c && c.width) { t.left = Math.round(c.left) + 6; t.width = Math.round(c.width) - 12; }
-      Help.tip(doc, t);
+      return t;
+    }
+    function hideTip() { if (Help && Help.tipOpen()) Help.closeTip(); tipKey = null; }
+    function showTip(key) {
+      if (!hw || !doc) return;
+      if (Help.tipOpen()) { if (tipKey === key) { Help.placeTip(tipPos()); return; } hideTip(); }
+      if (Help.tip(doc, Object.assign({ key: key, hw: hw, storage: storage, onMore: openHelp }, tipPos()))) tipKey = key;
+    }
+    if (helpWin && helpWin.addEventListener) {
+      helpWin.addEventListener('resize', function () { if (tipKey && Help.tipOpen()) Help.placeTip(tipPos()); });
     }
     var data;
     if (player) data = loadAcct(storage, player);
@@ -3099,7 +3122,6 @@ if (typeof module === 'object' && module.exports) module.exports = DD_HELP_EN;
     }
     var prefs = loadPrefs(storage);
     var match = null, screen = null, mopts = null, chooser = null, sendingId = null;   // sendingId: the game whose save is on its way
-    var doc = root.ownerDocument || (typeof document !== 'undefined' ? document : null);
     var me = player ? { name: myName(player), full: (String(player.firstName || '') + ' ' + String(player.lastName || '')).trim() } : null;
 
     function keep() { save(storage, data); }
@@ -3110,6 +3132,7 @@ if (typeof module === 'object' && module.exports) module.exports = DD_HELP_EN;
     }
     function showSetup() {
       screen = null; match = null; mopts = null; chooser = null;
+      if (tipKey !== 'setup') hideTip();
       root.innerHTML = renderSetup(data.picks, w, me ? { name: me.name, full: me.full, opp: data.opp } : undefined, !!hw);
       setupEl = root.firstChild; setupShape = shape();
       zoom();
@@ -3118,6 +3141,7 @@ if (typeof module === 'object' && module.exports) module.exports = DD_HELP_EN;
     }
     function zoom() { Screens().fit(root.firstChild); }
     function showGame() {
+      hideTip();
       match = matchFrom(data, prefs.hints);
       root.innerHTML = '<div class="cg"></div>';
       mopts = {
@@ -3131,7 +3155,11 @@ if (typeof module === 'object' && module.exports) module.exports = DD_HELP_EN;
       if (hw) {
         mopts.onHelp = openHelp;
         mopts.onTipsAgain = function () { Help.resetTips(storage); };
-        mopts.onDraw = function (d) { if (!d.midTurn && !d.popup) showTip(d.key); };
+        // The turns list is drawn as a pop-up but is a screen of its own, with its own tip.
+        mopts.onDraw = function (d) {
+          if (d.midTurn || (d.popup && d.popup !== 'turns')) { hideTip(); return; }
+          showTip(d.key);
+        };
         mopts.paused = function () { return Help.isOpen(); };
       }
       if (player) { mopts.savedLine = savedLine(data.save, data.opp, w); mopts.lockTurns = locked(); }

@@ -75,7 +75,7 @@ var DD_HELP_MS = {
     { id: 'choice', title: 'Perlawanan Choice', related: ['setup', 'bull', 'cricket'], body: [
       'Dalam perlawanan Choice, setiap leg ialah 501 atau Cricket.',
       'Semasa persediaan, setiap leg ada suis 501 | CRICKET sendiri. Bahagian yang menyala ialah permainan untuk leg itu.',
-      'Leg terakhir ialah penentu: pemain membaling ke BULL sekali lagi, dan pemenang memilih permainan. Pemain lain membaling dahulu.'
+      'Leg terakhir ialah penentu: pemain membaling ke BULL sekali lagi. Pemain yang paling dekat memilih: mulakan leg (pemain lain kemudian memilih 501 atau Cricket), atau pilih permainan (pemain lain membaling dahulu).'
     ] },
     { id: 'settings', title: 'Tetapan dan skrin', related: ['normal', 'easy', 'first'], body: [
       'Tekan ikon gear di atas kanan untuk membuka tetapan.',
@@ -113,7 +113,7 @@ var DD_HELP_MS = {
   tips: {
     setup: 'Taip kedua-dua nama, pilih permainan dan bilangan leg, kemudian tekan MULAKAN PERMAINAN.',
     bull: 'Setiap pemain membaling satu dart ke BULL. Tekan pemain yang paling dekat.',
-    choice: 'Pemenang BULL memilih permainan untuk leg ini.',
+    choice: 'Pemain yang paling dekat dengan BULL memilih: mulakan leg, atau pilih permainan.',
     normal: 'Taip jumlah giliran, atau tekan skor pantas, kemudian MASUKKAN.',
     easy: 'Pilih SINGLE, DOUBLE atau TREBLE, kemudian tekan nombor. Tiga dart, kemudian MASUKKAN.',
     cricket: 'Tekan D atau T di sebelah nombor, atau nombor itu untuk SINGLE. Tiga dart, kemudian MASUKKAN.',

@@ -475,3 +475,65 @@ test('app: the offline file has Help in English only', () => {
   assert.ok(one.includes('DDHelp'));
   assert.ok(!one.includes('var DD_HELP_MS'));   // casual.js names it; the BM help file itself is left out
 });
+
+/* ---------- final review fixes (2026-12-20) ---------- */
+
+const standIn = () => ({ getItem: () => null, setItem() {}, removeItem() {} });   // app.js / offline file when storage is blocked
+
+test('review I-1: a tip not dismissed goes when the screen changes: the setup tip is gone after START GAME, the bull tip shows', () => {
+  const s = site(memStore());
+  assert.equal(txt(s.q('.ddh-tip p')), EN.tips.setup);
+  s.type('#csA', 'Ahmad'); s.type('#csB', 'Daniel');
+  s.tap('[data-cs="start"]');
+  assert.equal(s.doc.querySelectorAll('.ddh-tip').length, 1);
+  assert.equal(txt(s.q('.ddh-tip p')), EN.tips.bull);
+  closeAll(s);
+});
+
+test('review I-1: a tip goes when a pop-up opens or a dart is keyed', () => {
+  const st = memStore(); ['setup', 'bull'].forEach((k) => H.markTip(st, k));
+  let s = site(st);
+  toGame(s); s.tap('[data-act="bull"][data-v="a"]');
+  assert.equal(txt(s.q('.ddh-tip p')), EN.tips.normal);
+  s.tap('[data-act="gear"]');
+  assert.equal(s.q('.ddh-tip'), null, 'gone under settings');
+  s.tap('[data-act="closePop"]');
+  const st2 = memStore(); ['setup', 'bull', 'normal'].forEach((k) => H.markTip(st2, k));
+  s = site(st2, {});
+  toGame(s); s.tap('[data-act="bull"][data-v="a"]');
+  s.tap('[data-act="gear"]'); s.tap('.pop [data-act="mode"][data-v="darts"]'); s.tap('[data-act="closePop"]');
+  assert.equal(txt(s.q('.ddh-tip p')), EN.tips.easy);
+  s.tap('.grid [data-act="dart"][data-v="20"]');
+  assert.equal(s.q('.ddh-tip'), null, 'gone once a dart is keyed');
+});
+
+test('review I-2: with the app\'s blocked-storage stand-in a tip shows once per page load, not on every draw', () => {
+  const st = standIn();
+  const s = site(st);
+  assert.ok(s.q('.ddh-tip'));
+  s.tap('.ddh-tip .ddh-got');
+  s.tap('[data-cs="game"][data-v="cricket"]');
+  s.tap('[data-cs="best"][data-v="3"]');
+  assert.equal(s.q('.ddh-tip'), null);
+  assert.equal(H.tipSeen(st, 'setup'), true);
+  assert.equal(H.tipSeen(standIn(), 'setup'), false, 'another storage has its own memory');
+});
+
+test('review I-3: the turns list shows its tip', () => {
+  const st = memStore(); ['setup', 'bull', 'normal'].forEach((k) => H.markTip(st, k));
+  const s = site(st);
+  toGame(s); s.tap('[data-act="bull"][data-v="a"]');
+  s.tap('[data-act="quick"][data-v="60"]');
+  s.tap('.dds-hd [data-act="back"]');
+  assert.ok(s.q('.turnsv'));
+  assert.equal(txt(s.q('.ddh-tip p')), EN.tips.turns);
+  closeAll(s);
+});
+
+test('review I-4: Choice help says the closest player chooses to start the leg or pick the game', () => {
+  const tip = EN.tips.choice, topic = EN.topics.find((t) => t.id === 'choice').body.join(' ');
+  for (const t of [tip, topic]) { assert.match(t, /start the leg/i); assert.match(t, /pick the game/i); }
+  assert.match(topic, /picks 501 or Cricket/);
+  const mt = MS.tips.choice, mtopic = MS.topics.find((t) => t.id === 'choice').body.join(' ');
+  for (const t of [mt, mtopic]) { assert.match(t, /mulakan leg/i); assert.match(t, /pilih permainan/i); }
+});

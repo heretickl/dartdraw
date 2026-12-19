@@ -215,13 +215,24 @@
     var Help = g().DDHelp || null, hw = Help ? g()[w.lang === 'ms' ? 'DD_HELP_MS' : 'DD_HELP_EN'] || g().DD_HELP_EN || null : null;
     var helpWin = opts.win || (typeof window !== 'undefined' ? window : null), doc = root.ownerDocument || (typeof document !== 'undefined' ? document : null);
     function openHelp(key) { if (hw && doc) Help.open(doc, { hw: hw, topic: Help.topicFor(key), accounts: !!(opts.accounts || player), win: helpWin, inGame: !!match }); }
-    function showTip(key) {
-      if (!hw || !doc) return;
+    /* A tip belongs to the screen it was shown on (tipKey): it goes when the screen changes, a pop-up opens or a dart
+       is keyed, and it moves with the screen when the device turns. */
+    var tipKey = null;
+    function tipPos() {
       var hd = root.querySelector('.dds-hd'), r = hd && hd.getBoundingClientRect ? hd.getBoundingClientRect() : null;
       var col = root.querySelector('.dds.wide .wl'), c = col && col.getBoundingClientRect ? col.getBoundingClientRect() : null;
-      var t = { key: key, hw: hw, storage: storage, onMore: openHelp, top: r && r.bottom ? Math.round(r.bottom) + 6 : null };
+      var t = { top: r && r.bottom ? Math.round(r.bottom) + 6 : null };
       if (c && c.width) { t.left = Math.round(c.left) + 6; t.width = Math.round(c.width) - 12; }
-      Help.tip(doc, t);
+      return t;
+    }
+    function hideTip() { if (Help && Help.tipOpen()) Help.closeTip(); tipKey = null; }
+    function showTip(key) {
+      if (!hw || !doc) return;
+      if (Help.tipOpen()) { if (tipKey === key) { Help.placeTip(tipPos()); return; } hideTip(); }
+      if (Help.tip(doc, Object.assign({ key: key, hw: hw, storage: storage, onMore: openHelp }, tipPos()))) tipKey = key;
+    }
+    if (helpWin && helpWin.addEventListener) {
+      helpWin.addEventListener('resize', function () { if (tipKey && Help.tipOpen()) Help.placeTip(tipPos()); });
     }
     var data;
     if (player) data = loadAcct(storage, player);
@@ -233,7 +244,6 @@
     }
     var prefs = loadPrefs(storage);
     var match = null, screen = null, mopts = null, chooser = null, sendingId = null;   // sendingId: the game whose save is on its way
-    var doc = root.ownerDocument || (typeof document !== 'undefined' ? document : null);
     var me = player ? { name: myName(player), full: (String(player.firstName || '') + ' ' + String(player.lastName || '')).trim() } : null;
 
     function keep() { save(storage, data); }
@@ -244,6 +254,7 @@
     }
     function showSetup() {
       screen = null; match = null; mopts = null; chooser = null;
+      if (tipKey !== 'setup') hideTip();
       root.innerHTML = renderSetup(data.picks, w, me ? { name: me.name, full: me.full, opp: data.opp } : undefined, !!hw);
       setupEl = root.firstChild; setupShape = shape();
       zoom();
@@ -252,6 +263,7 @@
     }
     function zoom() { Screens().fit(root.firstChild); }
     function showGame() {
+      hideTip();
       match = matchFrom(data, prefs.hints);
       root.innerHTML = '<div class="cg"></div>';
       mopts = {
@@ -265,7 +277,11 @@
       if (hw) {
         mopts.onHelp = openHelp;
         mopts.onTipsAgain = function () { Help.resetTips(storage); };
-        mopts.onDraw = function (d) { if (!d.midTurn && !d.popup) showTip(d.key); };
+        // The turns list is drawn as a pop-up but is a screen of its own, with its own tip.
+        mopts.onDraw = function (d) {
+          if (d.midTurn || (d.popup && d.popup !== 'turns')) { hideTip(); return; }
+          showTip(d.key);
+        };
         mopts.paused = function () { return Help.isOpen(); };
       }
       if (player) { mopts.savedLine = savedLine(data.save, data.opp, w); mopts.lockTurns = locked(); }

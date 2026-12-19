@@ -29,20 +29,26 @@
 
   /* Seen tips: a JSON list in localStorage, and a copy in memory for when the phone blocks storage (then each tip
      shows at most once per page load). */
-  var memSeen = {};
-  function readSeen(storage) {   // null when the phone blocks storage
-    try { var a = JSON.parse(storage.getItem(TIPS_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return null; }
+  /* Seen tips: a JSON list in localStorage, and always a copy in page memory per storage, so a phone that blocks
+     storage (the app's stand-in never keeps anything) still shows each tip at most once per page load. */
+  var mem = typeof WeakMap === 'function' ? new WeakMap() : null, memAny = {};
+  function memFor(storage) {
+    if (!mem || !storage || typeof storage !== 'object') return memAny;
+    var m = mem.get(storage); if (!m) { m = {}; mem.set(storage, m); } return m;
   }
-  function tipSeen(storage, key) { var a = readSeen(storage); return a ? a.indexOf(key) >= 0 : !!memSeen[key]; }
+  function readSeen(storage) {
+    try { var a = JSON.parse(storage.getItem(TIPS_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; }
+  }
+  function tipSeen(storage, key) { return !!memFor(storage)[key] || readSeen(storage).indexOf(key) >= 0; }
   function markTip(storage, key) {
+    memFor(storage)[key] = true;
     var a = readSeen(storage);
-    if (!a) { memSeen[key] = true; return; }
     if (a.indexOf(key) < 0) a.push(key);
-    try { storage.setItem(TIPS_KEY, JSON.stringify(a)); } catch (e) { memSeen[key] = true; }
+    try { storage.setItem(TIPS_KEY, JSON.stringify(a)); } catch (e) { /* blocked: page memory only */ }
   }
   function resetTips(storage) {
-    memSeen = {};
-    try { storage.removeItem(TIPS_KEY); } catch (e) { /* blocked: memory only */ }
+    var m = memFor(storage); Object.keys(m).forEach(function (k) { delete m[k]; });
+    try { storage.removeItem(TIPS_KEY); } catch (e) { /* blocked: page memory only */ }
   }
 
   function esc(s) {
@@ -147,11 +153,7 @@
     markTip(opts.storage, opts.key);
     var el = doc.createElement('div');
     el.className = 'ddh-tip';
-    if (typeof opts.top === 'number' && opts.top > 0) el.style.top = opts.top + 'px';   // under the screen's header, so ? and the gear stay free
-    // A wide screen: inside its left column (scores), never over the keys on the right
-    if (typeof opts.left === 'number' && typeof opts.width === 'number' && opts.width > 0) {
-      el.style.left = opts.left + 'px'; el.style.width = opts.width + 'px'; el.style.transform = 'none';
-    }
+    place(el, opts);
     el.setAttribute('role', 'status');
     el.innerHTML = '<p>' + esc(text) + '</p><div class="row"><button class="ddh-more">' + esc(opts.hw.ui.moreHelp) + '</button>'
       + '<button class="ddh-got">' + esc(opts.hw.ui.gotIt) + '</button></div>';
@@ -165,6 +167,16 @@
     tipEl = el;
     return true;
   }
+  /* top: under the screen's header, so ? and the gear stay free; left/width: a wide screen's left column (scores),
+     never over the keys on the right. Without them: the CSS place (top, centred). */
+  function place(el, pos) {
+    var st = el.style;
+    st.top = typeof pos.top === 'number' && pos.top > 0 ? pos.top + 'px' : '';
+    if (typeof pos.left === 'number' && typeof pos.width === 'number' && pos.width > 0) { st.left = pos.left + 'px'; st.width = pos.width + 'px'; st.transform = 'none'; }
+    else { st.left = ''; st.width = ''; st.transform = ''; }
+  }
+  function placeTip(pos) { if (tipEl && tipEl.parentNode) place(tipEl, pos || {}); }
+  function tipOpen() { return !!(tipEl && tipEl.parentNode); }
   function closeTip() {
     if (tipEl && tipEl.parentNode) tipEl.parentNode.removeChild(tipEl);
     tipEl = null;
@@ -172,6 +184,6 @@
 
   return {
     topics: topics, topicFor: topicFor, search: search, tipSeen: tipSeen, markTip: markTip, resetTips: resetTips, TIPS_KEY: TIPS_KEY,
-    open: open, isOpen: isOpen, esc: esc, tip: tip, closeTip: closeTip
+    open: open, isOpen: isOpen, esc: esc, tip: tip, closeTip: closeTip, placeTip: placeTip, tipOpen: tipOpen
   };
 }));

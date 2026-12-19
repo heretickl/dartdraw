@@ -76,7 +76,7 @@ var DD_HELP_EN = {
     { id: 'choice', title: 'Choice matches', related: ['setup', 'bull', 'cricket'], body: [
       'In a Choice match each leg is either 501 or Cricket.',
       'At setup, every leg has its own 501 | CRICKET switch. The lit side is the game for that leg.',
-      'The last leg is the decider: the players throw at the bull again, and the winner picks the game. The other player throws first.'
+      'The last leg is the decider: the players throw at the bull again. The closest player chooses: start the leg (the other player then picks 501 or Cricket), or pick the game (the other player throws first).'
     ] },
     { id: 'settings', title: 'Settings and the screen', related: ['normal', 'easy', 'first'], body: [
       'Tap the gear at the top right to open settings.',
@@ -114,7 +114,7 @@ var DD_HELP_EN = {
   tips: {
     setup: 'Type both names, pick a game and how many legs, then tap START GAME.',
     bull: 'Each player throws one dart at the bull. Tap who was closest.',
-    choice: 'The bull winner picks the game for this leg.',
+    choice: 'The player closest to the bull chooses: start the leg, or pick the game.',
     normal: 'Type the turn’s total, or tap a quick score, then ENTER.',
     easy: 'Pick Single, Double or Treble, then tap the number. Three darts, then ENTER.',
     cricket: 'Tap D or T beside a number, or the number for a single. Three darts, then ENTER.',
