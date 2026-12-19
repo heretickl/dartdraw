@@ -170,3 +170,20 @@ test('no app stylesheet registers or animates a game-screen colour variable', ()
     }
   }
 });
+
+// Bigger controls on upright screens (owner 2026-12-20, review I5): on an iPhone SE (zoom 0.54) the Normal/Easy switch
+// was 17-21px, Single/Double/Treble 19px, the quick scores 24px, back/settings 30px and Cricket MISS 28px. Room comes
+// from a shorter header and score boxes and tighter Last 3 / Last 6 rows; every screen still fits its 1232px design.
+test('upright: the small controls get at least 62px design height (about 34px on an iPhone SE)', () => {
+  const css = require('fs').readFileSync(require('path').join(__dirname, '..', 'scoring.css'), 'utf8');
+  const h = (sel) => {
+    const re = new RegExp(sel.replace(/[.()*+?^${}|[\]\\]/g, '\\$&') + '\\{[^}]*height:(\\d+)px');
+    const m = css.match(re); assert.ok(m, 'no rule for ' + sel); return Number(m[1]);
+  };
+  assert.ok(h('.dds:not(.wide) .modesw button') >= 62);
+  assert.ok(h('.dds:not(.wide) .mults button') >= 62);
+  assert.ok(h('.dds:not(.wide) .q') >= 62);
+  assert.ok(h('.dds:not(.wide) .dds-hd .ic') >= 72);
+  assert.ok(h('.dds:not(.wide) .cricket .miss') >= 62);
+  assert.match(css, /\.dds:not\(\.wide\) \.crow>div,[^{]*\{min-height:(6[2-9]|[7-9]\d)px/, 'Cricket rows at least 62px');
+});

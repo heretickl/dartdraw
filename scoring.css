@@ -413,3 +413,21 @@
 .dds.wide.sumv.cw .wr .ltab{padding:8px 16px}
 .dds.wide.sumv.cw .wr .ltab h3{font-size:28px;margin:0 0 2px}
 .dds.wide.sumv.cw .wr .lrow{height:44px;font-size:24px}
+/* Bigger controls on upright screens (owner 2026-12-20). Room: a shorter header and score boxes, tighter Last 3 / Last 6
+   rows; spent on the Normal/Easy switch, Single/Double/Treble, the quick scores, back/settings and Cricket MISS. */
+.dds:not(.wide) .dds-hd{height:100px}
+.dds:not(.wide) .dds-hd .ic{width:76px;height:76px}
+.dds:not(.wide) .dds-cards{height:150px}
+.dds:not(.wide) .dds-cards .card{height:136px}
+.dds:not(.wide):not(.compact) .last3 .hd{height:42px}
+.dds:not(.wide):not(.compact) .last3 .row{height:44px}
+.dds.compact:not(.wide) .grid{grid-auto-rows:minmax(44px,66px)}
+.dds:not(.wide) .modesw{margin-top:8px}
+.dds:not(.wide) .modesw button{height:66px;font-size:26px}
+.dds:not(.wide) .mults button{height:62px;font-size:25px}
+.dds:not(.wide) .q{height:66px;font-size:32px}
+.dds:not(.wide) .cricket .miss{height:68px;font-size:30px}
+.dds:not(.wide) .cturnp{flex:none;padding:10px 22px 12px}
+.dds:not(.wide) .cturnp .ttl{font-size:24px;padding-bottom:6px}
+.dds:not(.wide) .cturnp .slot{height:74px}
+.dds:not(.wide) .crow>div,.dds:not(.wide) .crow .dt,.dds:not(.wide) .crow .num{min-height:62px}
