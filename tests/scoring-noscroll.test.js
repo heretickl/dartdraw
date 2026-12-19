@@ -187,3 +187,13 @@ test('upright: the small controls get at least 62px design height (about 34px on
   assert.ok(h('.dds:not(.wide) .cricket .miss') >= 62);
   assert.match(css, /\.dds:not\(\.wide\) \.crow>div,[^{]*\{min-height:(6[2-9]|[7-9]\d)px/, 'Cricket rows at least 62px');
 });
+
+// Sideways phones (owner 2026-12-20): the 501 | Cricket leg switches were 17px tall on a small phone. The leg number
+// sits beside the switch, so the switch fills the tile: at least 50px design height (about 26px on a 667x375 phone).
+test('sideways setup: each leg tile is one row, label beside the switch, switch at least 50px tall', () => {
+  const css = require('fs').readFileSync(require('path').join(__dirname, '..', 'scoring_app', 'casual.css'), 'utf8');
+  const rule = (sel) => { const i = css.lastIndexOf(sel + '{'); assert.ok(i >= 0, 'no rule ' + sel); return css.slice(i, css.indexOf('}', i)); };
+  assert.match(rule('.dds.cs.csw .lt'), /flex-direction:row/);
+  const h = Number(rule('.dds.cs.csw .lt .lg').match(/height:(\d+)px/)[1]);
+  assert.ok(h >= 50, 'switch ' + h + 'px');
+});

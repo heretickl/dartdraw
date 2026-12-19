@@ -52,9 +52,14 @@ body{overscroll-behavior:none}
 .dds.cs.csw.cw .first{margin-top:12px}
 .dds.cs.csw.cw .games .opt{height:92px}.dds.cs.csw.cw .bests .opt{height:76px}
 /* a phone on its side: the leg boxes are shorter so best of 9 fits beside the players (owner 2026-12-19) */
-.dds.cs.csw .lt{height:56px;gap:2px;padding:3px 6px}
-.dds.cs.csw .lt .ln{font-size:15px}
-.dds.cs.csw .lt .lg{height:32px;font-size:16px}
-.dds.cs.csw .lt.dec b{font-size:16px}
+/* Sideways phones: the leg number sits beside its switch so the switch fills the tile (owner 2026-12-20). */
+.dds.cs.csw .lt{height:62px;flex-direction:row;align-items:center;gap:6px;padding:4px 5px}
+.dds.cs.csw .lt .ln{font-size:14px;flex:none;width:32px;text-align:center;line-height:1.05;white-space:normal;overflow:visible}
+.dds.cs.csw .lt.dec .ln{width:auto}
+.dds.cs.csw .lt .sw{flex:1;min-width:0}
+.dds.cs.csw .lt .lg{height:52px;font-size:15px;padding:0 2px}
+.dds.cs.csw .lt.dec{flex-direction:row}
+.dds.cs.csw .lt.dec b{font-size:15px;flex:1;line-height:1.1}
+.dds.cs.csw.cw .games .opt{height:84px}.dds.cs.csw.cw .bests .opt{height:70px}
 .dds.cs.csw h3.lh{margin:6px 8px 6px}
 .dds.cs.csw .legs{gap:6px}
