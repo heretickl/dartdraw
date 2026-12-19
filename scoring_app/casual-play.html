@@ -161,6 +161,7 @@
 .dds .grid .k.del2{grid-column:span 2}
 .dds .grid .k{height:50px;font-size:32px}.dds .grid .k.sm{font-size:25px}.dds .grid .k.bust{font-size:19px}
 .dds .dbar{margin-top:16px;display:grid;grid-template-columns:140px 1fr 166px;gap:14px;height:76px}
+.dds:not(.wide){padding-bottom:16px}
 .dds .dbar .undo{border-radius:18px;display:flex;align-items:center;justify-content:center;gap:8px;font:700 28px var(--bar)}
 .dds .dbar .shown{border-radius:18px;border:2.5px solid #22b4ff;background:rgba(8,18,30,.8);box-shadow:0 0 16px rgba(34,176,255,.4);display:flex;align-items:center;justify-content:center;font:700 38px var(--bar)}
 .dds .dbar .enter{display:flex;align-items:center;justify-content:center;gap:10px;font-size:34px}
@@ -383,6 +384,44 @@
 .dds.cw .pop.confirm .big{font-size:96px}
 .dds.cw .fd{height:100px}
 .dds.cw .ghost{margin-top:8px}
+
+/* No screen scrolls (owner 2026-12-19). The turns list: a page of turns, the pager and Back to the game at the bottom. On a
+   wide window the turns sit in two columns across the 1280 screen; on a phone on its side under the slim header. */
+.dds .turnsp{flex:1 1 auto;display:flex;flex-direction:column;min-height:0}
+.dds .turnsp .tabs{margin:4px 0 10px}
+.dds .turnsp .tfoot{margin-top:auto;padding-top:8px}
+.dds .tpager{display:grid;grid-template-columns:1fr auto 1fr;gap:14px;align-items:center}
+.dds .tpager button{height:60px;border-radius:16px;font:700 24px var(--bar)}
+.dds .tpager button[disabled]{opacity:.35}
+.dds .tpager span{font:500 20px var(--man);color:#cfd8e1;text-align:center;white-space:nowrap}
+.dds .turnsp .back{margin-top:8px}
+.dds.wide.turnsv{grid-template-rows:auto 1fr}
+.dds.wide.turnsv .turnsp{grid-column:1/3}
+.dds.wide .turnsp .ttop{display:flex;align-items:center;gap:24px}
+.dds.wide .turnsp .ttop .tabs{margin:0;flex-wrap:nowrap}
+.dds.wide .turnsp .tt{display:flex;align-items:baseline;gap:18px;min-width:0}
+.dds.wide .turnsp .subl{margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dds.wide .tcols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:30px;align-items:start;margin-top:12px}
+.dds.wide .turnsp .tfoot{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:30px;align-items:center}
+.dds.wide .turnsp .tfoot .back{margin-top:0;grid-column:2}
+.dds.wide.cw.turnsv{padding:6px 26px 12px}
+.dds.wide.cw .turnsp h2{font-size:34px}
+.dds.wide.cw .tcols{margin-top:6px}
+.dds.wide.cw .tbl{padding:6px 8px}
+.dds.wide.cw .trow{height:66px}.dds.wide.cw .trow .c.sc{height:54px}
+.dds.wide.cw .turnsp .tfoot{padding-top:8px}
+/* The bull and Choice screens on a wide window: explanation left, buttons right, centred in their column. */
+.dds.wide:not(.play):not(.turnsv) .wr{justify-content:center}
+.dds.wide .wr .bbtns .bb{height:220px}
+.dds.wide .wr .bbtns .bb b{font-size:46px}
+.dds.wide .wl .bullp{margin-top:18px}
+/* The match summary on a wide window: up to nine legs fit beside the result (owner 2026-12-19: no screen scrolls). */
+.dds.wide.sumv .wl{justify-content:center}
+.dds.wide.sumv .wr .ltab{margin-top:0}
+.dds.wide.sumv .sc2 p{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dds.wide.sumv.cw .wr .ltab{padding:8px 16px}
+.dds.wide.sumv.cw .wr .ltab h3{font-size:28px;margin:0 0 2px}
+.dds.wide.sumv.cw .wr .lrow{height:44px;font-size:24px}
 </style>
 <style>
 /* Casual play: the page and the setup screen (CSetup). The scoring screens' look is scoring.css. */
@@ -417,6 +456,27 @@ body{overscroll-behavior:none}
 .cs .cserr{font:600 20px var(--man);color:#ff6b75;margin:14px 8px 0;min-height:24px}
 .cs .nextb{font:500 20px var(--man);color:#cfd8e1;text-align:center;margin:auto 8px 14px}
 .cs .go{height:78px;margin:0 8px 2px;font-size:40px;border-radius:18px}
+/* No screen scrolls (owner 2026-12-19). Choice legs are tiles that flip 501 / Cricket when tapped; the Choice leg is a
+   dashed BULL tile. A wide window (a tablet or phone on its side) has two columns: players and Start left, picks right. */
+.cs h3.lh{margin:18px 8px 10px}
+.cs .legs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:0 8px}
+.cs .lt{height:84px;border-radius:14px;border:2px solid rgba(255,255,255,.3);background:rgba(14,20,28,.75);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:#fff;min-width:0}
+.cs .lt span{font:500 16px var(--man);color:#cfd8e1;white-space:nowrap}
+.cs .lt b{font:700 28px/1 var(--bar);white-space:nowrap}
+.cs .lt.x01{border-color:#4fc0ff;background:linear-gradient(180deg,#1f8dff,#0a5fd6);box-shadow:0 0 14px rgba(30,140,255,.5)}
+.cs .lt.x01 span{color:#e6f3ff}
+.cs .lt.cricket{border-color:#2fd08a;background:rgba(10,60,38,.6)}
+.cs .lt.cricket b{color:#8ff5c4}
+.cs .lt.dec{border:2px dashed #ffc61a;background:none}
+.cs .lt.dec b{color:#ffe08a}
+.dds.cs.csw{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:1fr;padding:14px 30px 18px;column-gap:40px}
+.dds.cs.csw .wl,.dds.cs.csw .wr{display:flex;flex-direction:column;min-height:0}
+.dds.cs.csw h3{margin:14px 8px 10px}
+.dds.cs.csw .wr>h3:first-child{margin-top:4px}
+.dds.cs.csw .nextb{margin-top:auto}
+.dds.cs.csw.cw .dds-hd{height:84px}
+.dds.cs.csw.cw .first{margin-top:12px}
+.dds.cs.csw.cw .games .opt{height:92px}.dds.cs.csw.cw .bests .opt{height:76px}
 </style>
 </head>
 <body>
@@ -446,6 +506,8 @@ var DD_CASUAL_EN = {
   legsN: 'LEGS',
   legN: 'LEG {n}',
   legChoice: 'CHOICE • Bull, then choose',
+  legChoiceTile: 'BULL',
+  legsTap: 'LEGS · TAP TO SWITCH',
   firstTo: 'First to {n} legs wins.',
   firstTo1: 'One leg wins.',
   nextBull: 'Next: a bull throw to see who starts.',
@@ -535,6 +597,9 @@ var DD_CASUAL_EN = {
   leftCol: 'LEFT',
   out: 'OUT',
   backToGame: 'BACK TO THE GAME',
+  earlier: 'EARLIER',
+  later: 'LATER',
+  turnsRange: 'Turns {a}–{b} of {n}',
   editEyebrow: 'LEG {n} • TURN {t} • {name}',
   editTitle: 'CHANGE {from} TO {to}?',
   editTitleDarts: 'CHANGE THIS TURN?',
@@ -670,6 +735,15 @@ var DD_CASUAL_EN = {
   // the scorecard (scorecard.js)
   scTabCard: 'SCORECARD',
   scTabFriends: 'FRIENDS',
+  scSubOv: 'OVERVIEW',
+  scSub501: '501',
+  scSubCr: 'CRICKET',
+  scSubM: 'MATCHES',
+  scPage: 'Page {n} of {m}',
+  scPrev: 'Previous page',
+  scNext: 'Next page',
+  scClose: 'CLOSE',
+  scPlay: 'PLAY',
   scFilterLabel: 'Show',
   scFilterAll: 'ALL',
   scFilterTour: 'TOURNAMENTS',
@@ -1912,10 +1986,12 @@ if (typeof module === 'object' && module.exports) module.exports = DD_CASUAL_EN;
       return '<button class="bb side-' + s + '"' + act('bull', s) + '><b>' + esc(v.sides[s].name) + '</b><span>' + esc(sub) + '</span></button>';
     }).join('') + '</div>';
   }
+  /* The bull and Choice screens come in two parts, [explanation, buttons]: one after the other upright, side by side on
+     a wide window (owner 2026-12-19: no screen scrolls). */
   function openingBull(v, o) {
     var w = o.words;
-    return '<section class="panel bullp"><div class="tg">' + ICON.target + '</div><div class="bt"><h3>' + esc(w.bullThrow) + '</h3><h4>' + esc(w.bullOne) + '</h4><p>'
-      + esc(w.closestStarts) + '</p></div></section>' + bullButtons(v, o, fmt(w.startsLeg, { n: 1 })) + '<p class="again">' + esc(w.throwAgain) + '</p>';
+    return ['<section class="panel bullp"><div class="tg">' + ICON.target + '</div><div class="bt"><h3>' + esc(w.bullThrow) + '</h3><h4>' + esc(w.bullOne) + '</h4><p>'
+      + esc(w.closestStarts) + '</p></div></section>', bullButtons(v, o, fmt(w.startsLeg, { n: 1 })) + '<p class="again">' + esc(w.throwAgain) + '</p>'];
   }
   function legsBox(v, o) {
     return '<div class="legs lbox"><span class="lb">' + esc(o.words.legs) + '</span><span class="ls">' + v.legsWon.a + ' - ' + v.legsWon.b + '</span></div>';
@@ -1923,10 +1999,10 @@ if (typeof module === 'object' && module.exports) module.exports = DD_CASUAL_EN;
   function undoRow(o) { return '<div class="undorow"><button class="dk undob"' + act('undo') + '>' + ICON.undo + '<span>' + esc(o.words.undo) + '</span></button></div>'; }
   function decidingBull(v, o, choiceDecider) {
     var w = o.words, s = v.bull.side;
-    return '<section class="decp"><div><span class="pill gold">' + esc(w.decidingLeg) + '</span><h2>' + esc(fmt(w.bullForLeg, { n: v.bull.leg + 1 })) + '</h2></div>' + legsBox(v, o) + '</section>'
+    return ['<section class="decp"><div><span class="pill gold">' + esc(w.decidingLeg) + '</span><h2>' + esc(fmt(w.bullForLeg, { n: v.bull.leg + 1 })) + '</h2></div>' + legsBox(v, o) + '</section>'
       + '<section class="panel bullp"><div class="tg">' + ICON.target + '</div><div class="bt"><h3>' + esc(w.bullThrow) + '</h3><h4>'
-      + esc(fmt(w.throwsFirst, { name: v.sides[s].name })) + '</h4><p>' + esc(w.lostOpening) + '</p></div></section>'
-      + bullButtons(v, o, choiceDecider ? w.chooses : fmt(w.startsLeg, { n: v.bull.leg + 1 })) + undoRow(o);
+      + esc(fmt(w.throwsFirst, { name: v.sides[s].name })) + '</h4><p>' + esc(w.lostOpening) + '</p></div></section>',
+      bullButtons(v, o, choiceDecider ? w.chooses : fmt(w.startsLeg, { n: v.bull.leg + 1 })) + undoRow(o)];
   }
   /* The deciding leg set to Choice (approved 06c): three steps, then the closest picks "I'll start the leg" or "I'll pick
      the game", and the game is tapped below; the confirm pop-up (06d) comes up once both are picked. */
@@ -1945,15 +2021,15 @@ if (typeof module === 'object' && module.exports) module.exports = DD_CASUAL_EN;
       + '<button class="' + (game === 'x01' ? lit : 'dk') + '"' + act('cgame', 'x01') + '>' + esc(w.game501) + '</button>'
       + '<button class="' + (game === 'cricket' ? lit : 'dk') + '"' + act('cgame', 'cricket') + '>' + esc(w.gameNameCricket) + '</button></div></section>';
     picks += undoRow(o);
-    if (!pick || !game) return head + picks;
+    if (!pick || !game) return [head, picks, ''];
     var picker = pick === 'start' ? ot : by, starter = pick === 'start' ? by : ot;
-    return head + picks + pop(starter, '<span class="pill gold">' + esc(w.decidingLeg) + '</span>'
+    return [head, picks, pop(starter, '<span class="pill gold">' + esc(w.decidingLeg) + '</span>'
       + '<div class="sub">' + esc(fmt(w.legScore, { n: v.choice.leg + 1, a: v.legsWon.a, b: v.legsWon.b })) + '</div>'
       + '<div class="big">' + esc(game === 'x01' ? w.game501 : w.gameCricket) + '</div>'
       + '<h2>' + esc(fmt(w.startsFirst, { name: up(v.sides[starter].name) })) + '</h2>'
       + '<p>' + esc(fmt(w.choseLine, { starter: v.sides[starter].name, picker: v.sides[picker].name, game: game === 'x01' ? w.game501 : w.gameNameCricket })) + '</p>'
       + '<div class="two"><button class="dk"' + act('cchange') + '>' + esc(w.change) + '</button><button class="blue"' + act('cgo') + '>'
-      + esc(fmt(w.startLeg, { n: v.choice.leg + 1 })) + '</button></div>', 'confirm');
+      + esc(fmt(w.startLeg, { n: v.choice.leg + 1 })) + '</button></div>', 'confirm')];
   }
 
   /* ---------- a leg's turns, and changing one ---------- */
@@ -1982,15 +2058,33 @@ if (typeof module === 'object' && module.exports) module.exports = DD_CASUAL_EN;
       if (locked) return '<span class="' + cls + '">' + esc(shownScore) + '</span><span class="c lf">' + esc(left) + '</span>';
       return '<button class="' + cls + '"' + act('edit', t.turnId) + '>' + esc(shownScore) + '</button><span class="c lf">' + esc(left) + '</span>';
     };
-    var body = rows.map(function (r) { return '<div class="trow"><span class="c n">' + r.turn + '</span>' + cell(r.a) + cell(r.b) + '</div>'; }).join('');
-    return '<section class="turnsp"><div class="tabs">' + tabs + '</div>'
-      + '<h2>' + esc(fmt(w.turnsTitle, { n: leg + 1, game: game === 'cricket' ? up(w.gameNameCricket) : w.gameNameX01 })) + '</h2>'
+    // No screen scrolls (owner 2026-12-19): a long leg comes in pages, opening on the page with the latest turn. Pages are
+    // counted back from the latest turn, so the last page is always full and the first one holds what is left over.
+    var per = turnsPerPage(o), pages = Math.max(1, Math.ceil(rows.length / per));
+    var page = typeof o.popup.page === 'number' ? Math.max(0, Math.min(pages - 1, o.popup.page)) : pages - 1;
+    var end = rows.length - (pages - 1 - page) * per, shown = rows.slice(Math.max(0, end - per), end);
+    var row = function (r) { return '<div class="trow"><span class="c n">' + r.turn + '</span>' + cell(r.a) + cell(r.b) + '</div>'; };
+    var table = function (part) {
+      return '<div class="panel tbl' + (game === 'cricket' ? ' cr' : '') + '"><div class="thd"><span>' + esc(w.turnCol) + '</span><span class="side-a">' + esc(up(v.sides.a.name)) + '</span><span class="side-b">' + esc(up(v.sides.b.name)) + '</span></div>'
+        + (game === 'cricket' ? '' : '<div class="tsub"><span></span><span>' + esc(w.scoredCol) + '</span><span>' + esc(w.leftCol) + '</span><span>' + esc(w.scoredCol) + '</span><span>' + esc(w.leftCol) + '</span></div>')
+        + part.map(row).join('') + '</div>';
+    };
+    var half = per / 2;
+    var tables = o.wide ? '<div class="tcols">' + table(shown.slice(0, half)) + table(shown.slice(half)) + '</div>' : table(shown);
+    var pager = pages > 1
+      ? '<div class="tpager"><button class="dk earlier"' + (page > 0 ? act('turnsPage', page - 1) : ' disabled') + '>' + esc(w.earlier) + '</button><span>'
+        + esc(fmt(w.turnsRange, { a: shown[0].turn, b: shown[shown.length - 1].turn, n: rows[rows.length - 1].turn }))
+        + '</span><button class="dk later"' + (page < pages - 1 ? act('turnsPage', page + 1) : ' disabled') + '>' + esc(w.later) + '</button></div>'
+      : '';
+    var title = '<h2>' + esc(fmt(w.turnsTitle, { n: leg + 1, game: game === 'cricket' ? up(w.gameNameCricket) : w.gameNameX01 })) + '</h2>'
       + (locked ? '<p class="subl locked">' + esc(w.turnsLocked) + '</p>'
-        : first ? '<p class="subl">' + esc(fmt(game === 'cricket' ? w.turnsSubCricket : w.turnsSub, { name: v.sides[first].name })) + '</p>' : '')
-      + '<div class="panel tbl' + (game === 'cricket' ? ' cr' : '') + '"><div class="thd"><span>' + esc(w.turnCol) + '</span><span class="side-a">' + esc(up(v.sides.a.name)) + '</span><span class="side-b">' + esc(up(v.sides.b.name)) + '</span></div>'
-      + (game === 'cricket' ? '' : '<div class="tsub"><span></span><span>' + esc(w.scoredCol) + '</span><span>' + esc(w.leftCol) + '</span><span>' + esc(w.scoredCol) + '</span><span>' + esc(w.leftCol) + '</span></div>')
-      + body + '</div><button class="dk wide"' + act('closePop') + '>' + esc(w.backToGame) + '</button></section>';
+        : first ? '<p class="subl">' + esc(fmt(game === 'cricket' ? w.turnsSubCricket : w.turnsSub, { name: v.sides[first].name })) + '</p>' : '');
+    return '<section class="turnsp"><div class="ttop"><div class="tabs">' + tabs + '</div><div class="tt">' + title + '</div></div>'
+      + tables + '<div class="tfoot">' + pager + '<button class="dk wide back"' + act('closePop') + '>' + esc(w.backToGame) + '</button></div></section>';
   }
+  /* Turns per page: what fits each layout's design height (owner 2026-12-19): one column of 8 upright, two columns of 6
+     on a wide screen, two of 4 on a phone on its side. */
+  function turnsPerPage(o) { return o && o.wide ? (o.compactWide ? 8 : 12) : 8; }
   function findTurn(rows, id) {
     for (var i = 0; i < rows.length; i++) {
       if (rows[i].a && rows[i].a.turnId === id) return { side: 'a', turn: rows[i].turn, t: rows[i].a };
@@ -2074,12 +2168,14 @@ if (typeof module === 'object' && module.exports) module.exports = DD_CASUAL_EN;
     var btns = (o.summaryButtons || []).map(function (b) {
       return '<button class="' + (b.main ? 'red main' : 'dk') + '"' + act(b.act) + '>' + esc(b.label) + '</button>';
     }).join('');
-    return '<section class="sum"><div class="top">' + card(win, 'win', w.winner)
+    var top = '<div class="top">' + card(win, 'win', w.winner)
       + '<div class="legs lbox"><span class="lb">' + esc(w.legs) + '</span><span class="ls side-' + win + '">' + v.legsWon[win] + '-' + v.legsWon[run] + '</span></div>'
-      + card(run, 'run', w.runnerUp) + '</div>'
-      + '<div class="panel ltab"><h3>' + esc(w.legs) + '</h3><div class="lhd"><span>' + esc(w.legCol) + '</span><span>' + esc(w.wonByCol) + '</span><span>' + esc(w.gameCol)
-      + '</span><span>' + esc(w.finishCol) + '</span><span>' + esc(w.dartsCol) + '</span></div>' + rows + '</div>'
-      + saved + '<div class="btns">' + btns + '</div></section>';
+      + card(run, 'run', w.runnerUp) + '</div>';
+    var table = '<div class="panel ltab"><h3>' + esc(w.legs) + '</h3><div class="lhd"><span>' + esc(w.legCol) + '</span><span>' + esc(w.wonByCol) + '</span><span>' + esc(w.gameCol)
+      + '</span><span>' + esc(w.finishCol) + '</span><span>' + esc(w.dartsCol) + '</span></div>' + rows + '</div>';
+    // A wide window: the result, the saved line and the buttons left, the legs table right (owner 2026-12-19).
+    if (o.wide) return '<div class="wl"><section class="sum">' + top + saved + '<div class="btns">' + btns + '</div></section></div><div class="wr">' + table + '</div>';
+    return '<section class="sum">' + top + table + saved + '<div class="btns">' + btns + '</div></section>';
   }
 
   /* ---------- the whole screen ---------- */
@@ -2087,15 +2183,18 @@ if (typeof module === 'object' && module.exports) module.exports = DD_CASUAL_EN;
   function render(v, o) {
     var body = '', pops = '', p = o.popup || null, hd = o, wide = false, cw = false;
     if (p && (p.kind === 'turns' || p.kind === 'edit')) {
-      body = turnsScreen(v, { words: o.words, popup: { leg: p.leg }, turns: o.turns, lockTurns: o.lockTurns });
+      body = turnsScreen(v, { words: o.words, popup: { leg: p.leg, page: p.page }, turns: o.turns, lockTurns: o.lockTurns, wide: !!o.wide, compactWide: !!o.compactWide });
+      wide = !!o.wide; cw = wide && !!o.compactWide;
       if (p.kind === 'edit' && !(o.lockTurns && v.winner)) pops = editPop(v, o);
     } else if (v.winner) {
       hd = Object.assign({}, o, { pill: null });
       body = summary(v, o);
-    } else if (v.ask === 'bull') {
-      body = v.bull.leg === 0 ? openingBull(v, o) : decidingBull(v, o, true);
-    } else if (v.ask === 'choice') {
-      body = choiceScreen(v, o);
+      wide = !!o.wide; cw = wide && !!o.compactWide;
+    } else if (v.ask === 'bull' || v.ask === 'choice') {
+      var bp = v.ask === 'choice' ? choiceScreen(v, o) : v.bull.leg === 0 ? openingBull(v, o) : decidingBull(v, o, true);
+      wide = !!o.wide; cw = wide && !!o.compactWide;
+      body = wide ? '<div class="wl">' + (cw ? header(o, true) : '') + bp[0] + '</div><div class="wr">' + bp[1] + '</div>' : bp[0] + bp[1];
+      if (bp[2]) pops = bp[2];
     } else if (v.ask === 'turn') {
       // [left, right]: stacked on a phone; side by side on a wide screen (owner 2026-11-04), scores left, keys right.
       // A short wide window (a phone on its side) has the compact layout: the header moves into the left column, so the
@@ -2116,12 +2215,14 @@ if (typeof module === 'object' && module.exports) module.exports = DD_CASUAL_EN;
       var gb = (o.gearButtons || [])[p.i] || {}, c = gb.confirm || {};
       pops = pop(v.throwing || 'a', '<h2>' + esc(c.title) + '</h2><p>' + esc(c.text) + '</p><div class="two"><button class="dk"' + act('closePop') + '>' + esc(o.words.cancel) + '</button><button class="red"' + act('gearYes') + '>' + esc(c.yes) + '</button></div>', 'bustq');
     }
-    var head = cw ? '' : header(hd);
+    var turnsOpen = !!(p && (p.kind === 'turns' || p.kind === 'edit'));
+    // the summary keeps the full header (MATCH OVER) on a phone on its side; the turns list has the slim one
+    var head = !cw ? header(hd) : turnsOpen ? header(hd, true) : v.winner ? header(hd) : '';
     if (v.winner && !(p && (p.kind === 'turns' || p.kind === 'edit'))) {
       head = head.replace(/<div class="rt">[\s\S]*?<\/div><\/header>$/, '<div class="rt"><span class="pill over">' + esc(o.words.matchOver) + '</span></div></header>');
     }
     var compact = !wide && v.ask === 'turn' && v.game === 'x01' && (o.mode || 'total') === 'darts' && !(p && (p.kind === 'turns' || p.kind === 'edit'));
-    return '<div class="dds' + (v.throwing ? ' throw-' + v.throwing : '') + (v.game ? ' g-' + v.game : '') + (compact ? ' compact' : '') + (wide ? ' wide' : '') + (cw ? ' cw' : '') + (p && (p.kind === 'turns' || p.kind === 'edit') ? ' turnsv' : (v.ask === 'turn' && !v.winner ? ' play' : '')) + '">' + head + body + pops + '</div>';
+    return '<div class="dds' + (v.throwing ? ' throw-' + v.throwing : '') + (v.game ? ' g-' + v.game : '') + (compact ? ' compact' : '') + (wide ? ' wide' : '') + (cw ? ' cw' : '') + (turnsOpen ? ' turnsv' : v.winner ? ' sumv' : (v.ask === 'turn' && !v.winner ? ' play' : '')) + '">' + head + body + pops + '</div>';
   }
 
   /* A screen clearly wider than tall (a tablet or phone on its side, a laptop) gets the side-by-side layout. */
@@ -2155,7 +2256,9 @@ if (typeof module === 'object' && module.exports) module.exports = DD_CASUAL_EN;
     if (!w) return;
     var h = typeof window !== 'undefined' && window.innerHeight;
     var sideways = !!(h && w >= h * 1.2), box = !sideways ? UPRIGHT : h < COMPACT_UNDER ? COMPACT : WIDE;
-    var z = Math.min(box.max || Infinity, w / box.w, h ? h / box.h : Infinity);
+    // Rounded down to 4 places: a zoom a hair too big drew the screen 0.004px past the window, which some browsers
+    // round up to a 1px scroll (Galaxy Tab upright, review 2026-12-19).
+    var z = Math.floor(Math.min(box.max || Infinity, w / box.w, h ? h / box.h : Infinity) * 1e4) / 1e4;
     // Only the sideways play screen is drawn 1280 wide; the other screens keep their 660 column, centred, at the same z.
     var wideLayout = !!(el.classList && el.classList.contains('wide'));
     el.style.zoom = z;
@@ -2236,14 +2339,15 @@ if (typeof module === 'object' && module.exports) module.exports = DD_CASUAL_EN;
         case 'cgo': if (match.choice(ui.choicePick, ui.choiceGame).ok) { ui.choicePick = null; ui.choiceGame = null; } break;
         case 'turns': ui.popup = { kind: 'turns', leg: v.leg !== null ? v.leg : Math.max(0, v.legs.length - 1) }; ui.typed = ''; ui.cur = []; break;
         case 'turnsLeg': ui.popup = { kind: 'turns', leg: Number(val) }; break;
-        case 'edit': if (opts.lockTurns && v.winner) break; ui.popup = { kind: 'edit', leg: ui.popup ? ui.popup.leg : v.leg, turnId: val, error: null }; ui.typed = ''; ui.cur = []; break;
-        case 'closeEdit': ui.popup = { kind: 'turns', leg: ui.popup.leg }; ui.typed = ''; ui.cur = []; break;
+        case 'turnsPage': if (ui.popup && ui.popup.kind === 'turns') ui.popup.page = Number(val); break;
+        case 'edit': if (opts.lockTurns && v.winner) break; ui.popup = { kind: 'edit', leg: ui.popup ? ui.popup.leg : v.leg, page: ui.popup ? ui.popup.page : undefined, turnId: val, error: null }; ui.typed = ''; ui.cur = []; break;
+        case 'closeEdit': ui.popup = { kind: 'turns', leg: ui.popup.leg, page: ui.popup.page }; ui.typed = ''; ui.cur = []; break;
         case 'editBust':
         case 'editGo': {
           if (opts.lockTurns && v.winner) { ui.popup = { kind: 'turns', leg: ui.popup.leg }; ui.typed = ''; ui.cur = []; break; }
           var change = a === 'editBust' ? { bust: true } : (ui.cur.length ? { darts: ui.cur } : { score: Number(ui.typed) });
           var r = match.editTurn(ui.popup.turnId, change);
-          if (r.ok) { ui.popup = { kind: 'turns', leg: ui.popup.leg }; ui.typed = ''; ui.cur = []; }
+          if (r.ok) { ui.popup = { kind: 'turns', leg: ui.popup.leg, page: ui.popup.page }; ui.typed = ''; ui.cur = []; }
           else ui.popup.error = r.code;
           break;
         }
@@ -2317,7 +2421,7 @@ if (typeof module === 'object' && module.exports) module.exports = DD_CASUAL_EN;
     return { refresh: refresh, act: handle, setMatch: function (m) { match = m; ui = { typed: '', cur: [], mult: 1, popup: null, asked: null, choicePick: null, choiceGame: null }; match.setHints && match.setHints(hints); refresh(); } };
   }
 
-  return { esc: esc, fmt: fmt, render: render, mount: mount, fit: fit, isWide: isWide, isCompactWide: isCompactWide, dartName: dartName, QUICK: QUICK, ICON: ICON, other: other };
+  return { esc: esc, fmt: fmt, render: render, mount: mount, fit: fit, isWide: isWide, isCompactWide: isCompactWide, turnsPerPage: turnsPerPage, dartName: dartName, QUICK: QUICK, ICON: ICON, other: other };
 });
 </script>
 <script>
@@ -2467,31 +2571,36 @@ if (typeof module === 'object' && module.exports) module.exports = DD_CASUAL_EN;
     var bests = BESTS.map(function (n) {
       return '<button class="opt' + (picks.bestOf === n ? ' on' : '') + '" data-cs="best" data-v="' + n + '"><b>' + n + '</b><span>' + esc(n === 1 ? w.leg1 : w.legsN) + '</span></button>';
     }).join('');
-    // Choice: pick 501 or Cricket for every leg but the last, which is always the Choice leg (owner 2026-11-04)
+    // Choice: pick 501 or Cricket for every leg but the last, which is always the Choice leg (owner 2026-11-04). Each leg
+    // is a tile that flips between the two games when tapped (owner 2026-12-19: one row per leg made setup scroll).
     var legs = '';
     if (picks.game === 'choice') {
       for (var i = 0; i < picks.bestOf; i++) {
-        var row = i < picks.bestOf - 1
-          ? [['x01', w.game501], ['cricket', w.gameCricket]].map(function (x) {
-            return '<button class="opt' + (picks.legs[i] === x[0] ? ' on' : '') + '" data-cs="leg" data-v="' + i + ':' + x[0] + '"><b>' + esc(x[1]) + '</b></button>';
-          }).join('')
-          : '<div class="lc">' + esc(w.legChoice) + '</div>';
-        legs += '<div class="lrow"><span class="ln">' + esc(fmt(w.legN, { n: i + 1 })) + '</span>' + row + '</div>';
+        var lab = '<span>' + esc(fmt(w.legN, { n: i + 1 })) + '</span>';
+        if (i === picks.bestOf - 1) { legs += '<div class="lt dec" title="' + esc(w.legChoice) + '">' + lab + '<b>' + esc(w.legChoiceTile) + '</b></div>'; continue; }
+        var g = picks.legs[i] === 'cricket' ? 'cricket' : 'x01';
+        legs += '<button class="lt ' + g + '" data-game="' + g + '" data-cs="leg" data-v="' + i + ':' + (g === 'x01' ? 'cricket' : 'x01') + '">' + lab
+          + '<b>' + esc(g === 'x01' ? w.game501 : w.gameCricket) + '</b></button>';
       }
-      legs = '<div class="legs">' + legs + '</div>';
+      legs = '<h3 class="lh">' + esc(w.legsTap) + '</h3><div class="legs n' + picks.bestOf + '">' + legs + '</div>';
     }
     var name = function (id, side, val, label) {
       return '<label class="nm side-' + side + '"><input id="' + id + '" type="text" maxlength="20" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="'
         + esc(w.namePlaceholder) + '" value="' + esc(val) + '"><span>' + esc(label) + '</span></label>';
     };
-    return '<div class="dds cs' + (me ? ' acct' : '') + '"><header class="dds-hd"><span></span><div class="ttl"><div class="t1">' + esc(w.appName) + '</div><div class="t2">' + esc(w.casualPlay)
-      + '</div></div><span></span></header>'
-      + (me ? renderPlayers(me, w) : '<h3>' + esc(w.players) + '</h3>' + name('csA', 'a', picks.a, w.player1) + name('csB', 'b', picks.b, w.player2))
-      + '<h3>' + esc(w.game) + '</h3><div class="games">' + games + '</div>'
-      + '<h3>' + esc(w.bestOf) + '</h3><div class="bests">' + bests + '</div>' + legs
-      + '<p class="first">' + esc(picks.bestOf === 1 ? w.firstTo1 : fmt(w.firstTo, { n: Math.floor(picks.bestOf / 2) + 1 })) + '</p>'
+    var head = '<header class="dds-hd"><span></span><div class="ttl"><div class="t1">' + esc(w.appName) + '</div><div class="t2">' + esc(w.casualPlay) + '</div></div><span></span></header>';
+    var players = me ? renderPlayers(me, w) : '<h3>' + esc(w.players) + '</h3>' + name('csA', 'a', picks.a, w.player1) + name('csB', 'b', picks.b, w.player2);
+    var choose = '<h3>' + esc(w.game) + '</h3><div class="games">' + games + '</div><h3>' + esc(w.bestOf) + '</h3><div class="bests">' + bests + '</div>' + legs;
+    var end = '<p class="first">' + esc(picks.bestOf === 1 ? w.firstTo1 : fmt(w.firstTo, { n: Math.floor(picks.bestOf / 2) + 1 })) + '</p>'
       + '<p class="cserr"></p><p class="nextb">' + esc(w.nextBull) + '</p>'
-      + '<button class="red go" data-cs="start">' + esc(w.startGame) + '</button></div>';
+      + '<button class="red go" data-cs="start">' + esc(w.startGame) + '</button>';
+    var cls = 'dds cs' + (me ? ' acct' : '') + (picks.game === 'choice' ? ' ch' : '');
+    // A wide window (a tablet or phone on its side) has two columns: the players and Start left, the picks right
+    // (owner 2026-12-19), so setup never scrolls and Start is always on screen.
+    if (Screens().isWide()) {
+      return '<div class="' + cls + ' wide csw' + (Screens().isCompactWide() ? ' cw' : '') + '"><div class="wl">' + head + players + end + '</div><div class="wr">' + choose + '</div></div>';
+    }
+    return '<div class="' + cls + '">' + head + players + choose + end + '</div>';
   }
 
   /* ---------- the page ---------- */
@@ -2545,6 +2654,7 @@ if (typeof module === 'object' && module.exports) module.exports = DD_CASUAL_EN;
     function showSetup() {
       screen = null; match = null; mopts = null; chooser = null;
       root.innerHTML = renderSetup(data.picks, w, me ? { name: me.name, full: me.full, opp: data.opp } : undefined);
+      setupEl = root.firstChild; setupShape = shape();
       zoom();
       setupState();
     }
@@ -2679,6 +2789,18 @@ if (typeof module === 'object' && module.exports) module.exports = DD_CASUAL_EN;
       });
     }
 
+    // Turning the phone redraws setup in its other layout (one column upright, two on its side), unless a name is being typed
+    // (the on-screen keyboard changes the window's size too) or this setup is no longer the one on screen.
+    var setupEl = null, setupShape = null;
+    function shape() { return Screens().isWide() ? (Screens().isCompactWide() ? 'cw' : 'w') : 'u'; }
+    if (typeof window !== 'undefined' && window.addEventListener) {
+      window.addEventListener('resize', function () {
+        if (!setupEl || root.firstChild !== setupEl || shape() === setupShape) return;
+        var a = doc && doc.activeElement;
+        if (a && a.tagName === 'INPUT' && root.contains(a)) return;
+        showSetup();
+      });
+    }
     root.addEventListener('input', function (ev) {
       var t = ev.target;
       if (!t || (t.id !== 'csA' && t.id !== 'csB')) return;

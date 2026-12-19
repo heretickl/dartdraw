@@ -13,6 +13,7 @@ const match = (game) => S.create({ format: S.formatFor({ game, bestOf: 5 }), nam
 const opts = (o) => Object.assign({ words: WORDS, header: HEADER, pill: null, mode: 'total', typed: '' }, o || {});
 const dom = (m, o) => parse(D.render(m.view(), opts(o)));
 const has = (el, sel) => !!el.querySelector(sel);
+const fz = (x) => Math.floor(x * 1e4) / 1e4;   // the zoom is rounded down to 4 places (2026-12-19)
 function withPage(w, h, fn) {
   const saved = { document: global.document, window: global.window };
   global.document = { documentElement: { clientWidth: w } };
@@ -77,13 +78,14 @@ test('wide, cricket: scores and the darts bar on the left; the cricket board on 
   assert.ok(has(r, '.cricket') && !has(r, '.dbar'));
 });
 
-test('wide: screens without a keypad (bull, a leg\'s turns) keep the one-column layout', () => {
+// Since 2026-12-19 (owner: no screen scrolls) the bull and a leg's turns use the two columns on a wide screen too; the
+// turns list is marked .turnsv. scoring-noscroll.test.js covers the bull.
+test('wide: a leg\'s turns use the two-column layout', () => {
   const m = match('501');
-  assert.ok(!dom(m, { wide: true }).querySelector('.dds').classList.contains('wide'));
   m.bull('a');
   const t = dom(m, { wide: true, popup: { kind: 'turns', leg: 0 }, turns: [] });
-  assert.ok(!t.querySelector('.dds').classList.contains('wide'));
-  assert.equal(t.querySelector('.wl'), null);
+  const d = t.querySelector('.dds');
+  assert.ok(d.classList.contains('wide') && d.classList.contains('turnsv'), d.className);
 });
 
 test('not wide: the phone layout is unchanged', () => {
@@ -106,13 +108,13 @@ test('fit, wide: the 1280 x 930 screen is scaled to fit both ways and stretched 
   withPage(1180, 820, () => {
     const el = { style: {}, classList: { contains: (c) => c === 'wide' } };
     D.fit(el);
-    assert.equal(el.style.zoom, Math.min(1.5, 1180 / 1280, 820 / 930));
+    assert.equal(el.style.zoom, fz(Math.min(1.5, 1180 / 1280, 820 / 930)));
     assert.equal(el.style.minHeight, Math.max(930, Math.floor(820 / el.style.zoom)) + 'px');
   });
   withPage(844, 390, () => { // a phone on its side: the compact design height
     const el = { style: {}, classList: { contains: (c) => c === 'wide' } };
     D.fit(el);
-    assert.equal(el.style.zoom, Math.min(390 / 620, 844 / 1280));
+    assert.equal(el.style.zoom, fz(Math.min(390 / 620, 844 / 1280)));
     assert.equal(el.style.minHeight, Math.max(620, Math.floor(390 / el.style.zoom)) + 'px');
   });
 });
@@ -121,7 +123,7 @@ test('fit, one column on a wide window: the wide scale, centred, and it scrolls'
   withPage(1440, 900, () => {
     const el = { style: {}, classList: { contains: () => false } };
     D.fit(el);
-    assert.equal(el.style.zoom, Math.min(1.5, 1440 / 1280, 900 / 930));
+    assert.equal(el.style.zoom, fz(Math.min(1.5, 1440 / 1280, 900 / 930)));
     assert.equal(el.style.minHeight, '930px');
     assert.equal(el.style.width, '', 'the 660 column is not widened');
   });
@@ -242,7 +244,7 @@ test('fit: the scale does not depend on what was drawn', () => {
       getBoundingClientRect() { return { height: 2000 * Number(this.style.zoom) }; }
     };
     D.fit(el);
-    assert.ok(Math.abs(Number(el.style.zoom) - Math.min(488 / 620, 1000 / 1280)) < 1e-9);
+    assert.ok(Number(el.style.zoom) === fz(Math.min(488 / 620, 1000 / 1280)));
   });
 });
 
@@ -287,7 +289,7 @@ test('fit, sideways 01: sized for Easy Mode in both modes', () => {
     D.fit(normal);
     D.fit(easy);
     assert.equal(normal.style.zoom, easy.style.zoom);
-    assert.ok(Math.abs(Number(normal.style.zoom) - Math.min(487 / 620, 1000 / 1280)) < 1e-9);
+    assert.ok(Number(normal.style.zoom) === fz(Math.min(487 / 620, 1000 / 1280)));
   });
 });
 
@@ -493,4 +495,23 @@ test('compact header line never wraps', () => {
   const m = css.match(/\.dds-hd\.slim \.t1\{([^}]*)\}/);
   assert.match(m[1], /white-space:nowrap/);
   assert.match(m[1], /text-overflow:ellipsis/);
+});
+
+// Galaxy Tab upright (800x1280): zoom x height must not pass the window by a fraction (it scrolled 1px; review 2026-12-19).
+test('fit: zoom x the screen height never passes the window height', () => {
+  for (const [w, h] of [[800, 1280], [820, 1180], [375, 667], [1024, 1366], [852, 393], [915, 412]]) {
+    withPage(w, h, () => {
+      const el = { style: {}, classList: { contains: () => false } };
+      D.fit(el);
+      assert.ok(Number(el.style.zoom) * parseFloat(el.style.minHeight) <= h, w + 'x' + h + ': ' + el.style.zoom + ' x ' + el.style.minHeight);
+    });
+  }
+});
+
+test('fit: the zoom is rounded down to 4 places (Galaxy Tab upright drew 0.004px past the window)', () => {
+  withPage(800, 1280, () => {
+    const el = { style: {}, classList: { contains: () => false } };
+    D.fit(el);
+    assert.equal(el.style.zoom, 1.0389);
+  });
 });

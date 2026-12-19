@@ -20,7 +20,8 @@ const el = (classes, need) => ({
   // what the screen would draw: fit must not look at it
   getBoundingClientRect() { return { height: (need || 0) * Number(this.style.zoom) }; }
 });
-const near = (a, b) => Math.abs(Number(a) - b) < 1e-9;
+// The zoom is rounded down to 4 places (2026-12-19), so "near" allows that much.
+const near = (a, b) => Number(a) <= b + 1e-12 && b - Number(a) < 1e-4;
 
 test('a tall phone: fitted to its width, and the screen fills its height', () => {
   withPage(420, 800, () => {

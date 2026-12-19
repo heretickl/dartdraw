@@ -235,10 +235,10 @@
   function renderChoose(host, ctx, opts, onPick) {
     opts = opts || {};
     var w = ctx.words, doc = host.ownerDocument;
-    var S = { view: 'list', friends: null, games: null, failed: 0, q: '', closed: false };
+    var S = { view: 'list', friends: null, games: null, failed: 0, q: '', closed: false, page: 0 };
     host.className = 'fx co-ovl';
     host.innerHTML = '<div class="co-sheet" role="dialog" aria-modal="true" aria-label="' + esc(w.chooseTitle) + '"><div class="co-grab"></div><div class="co-body"></div></div>';
-    var body = host.querySelector('.co-body');
+    var body = host.querySelector('.co-body'), sheet = host.querySelector('.co-sheet');
 
     function done(o) {
       if (S.closed) return;
@@ -285,10 +285,23 @@
       if (!list.length) return '<p class="co-msg">' + esc(w.frNoMatch) + '</p>';
       return list.map(function (f) {
         var on = opts.current && !opts.current.guest && opts.current.id === f.id;
-        return '<button type="button" class="fx-row' + (on ? ' on' : '') + '" data-fid="' + esc(f.id) + '"><span class="fx-ini ' + badgeKey(f.badge) + '">' + esc(iniOf(fullOf(f) || shownOf(f))) + '</span>'
+        return '<button type="button" class="fx-row pr' + (on ? ' on' : '') + '" data-fid="' + esc(f.id) + '"><span class="fx-ini ' + badgeKey(f.badge) + '">' + esc(iniOf(fullOf(f) || shownOf(f))) + '</span>'
           + '<span class="fx-who"><b>' + esc(shownOf(f)) + '</b><span>' + esc(rowSub(f)) + '</span></span>'
           + '<span class="fx-bdg ' + badgeKey(f.badge) + '"><i></i>' + esc(f.badge === 'linked' ? w.frLinked : f.badge === 'waiting' ? w.frWaiting : w.frNoAccount) + '</span></button>';
-      }).join('');
+      });
+    }
+    /* No screen scrolls (owner 2026-12-19): the friends that fit the sheet, then ‹ Page n of m › (the scorecard's pager). */
+    function drawRows() {
+      var box = body.querySelector('.co-lbox');
+      if (!box) return;
+      var rows = rowsHtml(), SC = g().DDScorecard;
+      if (typeof rows === 'string') { box.innerHTML = '<div class="co-list">' + rows + '</div>'; return; }
+      if (!SC || !SC.fitRows) { box.innerHTML = '<div class="pl co-list">' + rows.join('') + '</div>'; return; }
+      SC.fitRows(box, rows.length, function (per, final) {
+        var pages = Math.max(1, Math.ceil(rows.length / per)), pg = Math.max(0, Math.min(S.page, pages - 1));
+        if (final) S.page = pg;
+        box.innerHTML = '<div class="pl co-list">' + rows.slice(pg * per, pg * per + per).join('') + '</div>' + SC.pagerHtml(pg, pages, w, 'co-pg');
+      }, ctx.rowsPerPage);
     }
     function chipsHtml() {
       var r = recents();
@@ -305,18 +318,20 @@
       S.view = 'list';
       body.innerHTML = head(w.chooseTitle) + '<div class="co-recent">' + chipsHtml() + '</div>'
         + '<input type="search" class="fx-search" data-co="q" placeholder="' + esc(w.frSearch) + '" aria-label="' + esc(w.frSearch) + '" value="' + esc(S.q) + '" autocomplete="off">'
-        + '<div class="co-list">' + rowsHtml() + '</div>'
+        + '<div class="co-lbox"></div>'
         + '<button type="button" class="fx-addbtn" data-co="add">' + esc(w.frAddBtn) + '</button>'
         + '<button type="button" class="co-guest" data-co="guest"><span>' + esc(w.coGuest) + '</span><small>' + esc(w.guestNothing) + '</small></button>';
+      sheet.classList.add('lv');
+      drawRows();
     }
     function redrawLoaded() {
       if (S.view !== 'list') return;
-      var r = body.querySelector('.co-recent'), l = body.querySelector('.co-list');
+      var r = body.querySelector('.co-recent');
       if (r) r.innerHTML = chipsHtml();
-      if (l) l.innerHTML = rowsHtml();
+      drawRows();
     }
     function drawGuest() {
-      S.view = 'guest';
+      S.view = 'guest'; sheet.classList.remove('lv');
       body.innerHTML = head(w.coGuest) + '<form novalidate class="co-gform">'
         + '<div class="fx-fld"><input type="text" class="fx-in" data-co="gname" placeholder=" " autocomplete="off" autocapitalize="words" spellcheck="false" maxlength="' + GUEST_MAX + '" id="coGuest">'
         + '<label for="coGuest">' + esc(w.frFirst) + '</label></div>'
@@ -328,7 +343,7 @@
       if (i && i.focus) i.focus();
     }
     function drawAdd() {
-      S.view = 'add';
+      S.view = 'add'; sheet.classList.remove('lv');
       renderAddFriend(body, ctx, function (r) {
         if (r && r.friend) { done(asOpp(r.friend)); return; }
         drawList();
@@ -341,6 +356,10 @@
       if (!t || !t.closest || S.view === 'add') return;   // the form handles its own taps
       var el;
       if (t.closest('[data-close]')) { done(null); return; }
+      if ((el = t.closest('[data-pg]'))) {
+        if (!el.hasAttribute('disabled')) { S.page += el.getAttribute('data-pg') === 'next' ? 1 : -1; drawRows(); }
+        return;
+      }
       if ((el = t.closest('[data-fid]'))) {
         var id = el.getAttribute('data-fid'), f = (S.friends || []).filter(function (x) { return x.id === id; })[0];
         if (f) done(asOpp(f));
@@ -356,7 +375,7 @@
     });
     host.addEventListener('input', function (ev) {
       var t = ev.target, k = t && t.getAttribute ? t.getAttribute('data-co') : '';
-      if (k === 'q') { S.q = t.value; var l = body.querySelector('.co-list'); if (l) l.innerHTML = rowsHtml(); }
+      if (k === 'q') { S.q = t.value; S.page = 0; drawRows(); }
       else if (k === 'gname') { var e = body.querySelector('.fx-err'); if (e) e.textContent = ''; }
     });
     host.addEventListener('submit', function (ev) {

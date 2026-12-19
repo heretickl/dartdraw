@@ -66,26 +66,32 @@ test('setup: names, game, best of, start (CSetup)', () => {
   assert.equal(s.q('#csA').value, 'Ahmad');
 });
 
-test('Choice: each leg\'s game is picked at setup, and the last leg is always the Choice leg (owner 2026-11-04)', () => {
+test('Choice: each leg\'s game is picked at setup as tiles that flip when tapped; the last leg is always the Choice leg (owner 2026-11-04, tiles 2026-12-19)', () => {
   const store = memStore(), s = site(store);
   assert.equal(s.q('.legs'), null); // 501: no leg picks
   s.type('#csA', 'Ahmad'); s.type('#csB', 'Daniel');
   s.tap('[data-cs="game"][data-v="choice"]');
-  const rows = () => s.root.querySelectorAll('.legs .lrow');
-  const on = () => rows().slice(0, -1).map((r) => r.querySelector('.opt.on').getAttribute('data-v'));
-  assert.equal(rows().length, 5);
-  assert.deepEqual(rows().map((r) => txt(r.querySelector('.ln'))), ['LEG 1', 'LEG 2', 'LEG 3', 'LEG 4', 'LEG 5']);
-  assert.deepEqual(on(), ['0:x01', '1:cricket', '2:x01', '3:cricket']);
-  assert.equal(rows()[4].querySelectorAll('[data-cs="leg"]').length, 0);
-  assert.equal(txt(rows()[4].querySelector('.lc')), 'CHOICE • Bull, then choose');
-  s.tap('[data-cs="leg"][data-v="0:cricket"]'); s.tap('[data-cs="leg"][data-v="1:x01"]');
-  assert.deepEqual(on(), ['0:cricket', '1:x01', '2:x01', '3:cricket']);
+  const tiles = () => s.root.querySelectorAll('.legs .lt');
+  const on = () => tiles().slice(0, -1).map((t) => t.getAttribute('data-game'));
+  assert.equal(tiles().length, 5);
+  assert.deepEqual(tiles().map((t) => txt(t.querySelector('span'))), ['LEG 1', 'LEG 2', 'LEG 3', 'LEG 4', 'LEG 5']);
+  assert.deepEqual(on(), ['x01', 'cricket', 'x01', 'cricket']);
+  assert.deepEqual(tiles().slice(0, -1).map((t) => txt(t.querySelector('b'))), ['501', 'CRICKET', '501', 'CRICKET']);
+  const last = tiles()[4];
+  assert.ok(last.classList.contains('dec') && !last.getAttribute('data-cs'), 'the Choice leg cannot be tapped');
+  assert.equal(txt(last.querySelector('b')), 'BULL');
+  assert.equal(last.getAttribute('title'), 'CHOICE • Bull, then choose');
+  s.tap('.legs .lt[data-v="0:cricket"]'); s.tap('.legs .lt[data-v="1:x01"]');
+  assert.deepEqual(on(), ['cricket', 'x01', 'x01', 'cricket']);
+  s.tap('.legs .lt[data-v="0:x01"]');
+  assert.deepEqual(on(), ['x01', 'x01', 'x01', 'cricket'], 'a second tap flips it back');
+  s.tap('.legs .lt[data-v="0:cricket"]');
   s.tap('[data-cs="best"][data-v="3"]');
-  assert.equal(rows().length, 3);
-  assert.deepEqual(on(), ['0:cricket', '1:x01']); // the picks are kept when best of changes
+  assert.equal(tiles().length, 3);
+  assert.deepEqual(on(), ['cricket', 'x01']); // the picks are kept when best of changes
   s.tap('[data-cs="best"][data-v="1"]');
-  assert.equal(rows().length, 1);
-  assert.equal(txt(rows()[0].querySelector('.ln')) + ' ' + txt(rows()[0].querySelector('.lc')), 'LEG 1 CHOICE • Bull, then choose');
+  assert.equal(tiles().length, 1);
+  assert.ok(tiles()[0].classList.contains('dec'));
   s.tap('[data-cs="best"][data-v="5"]');
   s.tap('[data-cs="start"]');
   s.tap('[data-act="bull"][data-v="a"]');
@@ -228,4 +234,31 @@ test('the offline copy lists every file the page loads', () => {
   assert.deepEqual(SHELL.slice().sort(), ['/'].concat(files).sort());
   files.forEach((u) => assert.ok(fs.existsSync(path.join(ROOT, 'scoring_app', u)), u));
   assert.match(html, /fonts\.googleapis\.com\/css2\?family=Barlow\+Semi\+Condensed:wght@600;700&(amp;)?family=Manrope:wght@400;500;600;700/);
+});
+
+// No screen scrolls (owner 2026-12-19): on a wide window (a phone or tablet on its side) setup is two columns, the players
+// and Start on the left, the game, best of and leg tiles on the right, so Start is always on screen.
+function withPage(w, h, fn) {
+  const saved = { document: global.document, window: global.window };
+  global.document = { documentElement: { clientWidth: w } };
+  global.window = { innerWidth: w, innerHeight: h };
+  try { return fn(); } finally { global.document = saved.document; global.window = saved.window; }
+}
+test('setup on a wide window: two columns, Start on the left with the players', () => {
+  withPage(852, 393, () => {
+    const s = site(memStore());
+    s.tap('[data-cs="game"][data-v="choice"]');
+    const d = s.q('.dds.cs');
+    assert.ok(d.classList.contains('wide') && d.classList.contains('cw'), d.className);
+    const l = s.q('.cs .wl'), r = s.q('.cs .wr');
+    assert.ok(l.querySelector('#csA') && l.querySelector('#csB') && l.querySelector('[data-cs="start"]') && l.querySelector('.dds-hd'));
+    assert.ok(r.querySelector('.games') && r.querySelector('.bests') && r.querySelector('.legs'));
+  });
+});
+test('setup upright: one column as before', () => {
+  withPage(393, 852, () => {
+    const s = site(memStore());
+    assert.ok(!s.q('.dds.cs').classList.contains('wide'));
+    assert.equal(s.q('.cs .wl'), null);
+  });
 });

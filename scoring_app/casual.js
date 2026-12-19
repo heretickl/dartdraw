@@ -144,31 +144,36 @@
     var bests = BESTS.map(function (n) {
       return '<button class="opt' + (picks.bestOf === n ? ' on' : '') + '" data-cs="best" data-v="' + n + '"><b>' + n + '</b><span>' + esc(n === 1 ? w.leg1 : w.legsN) + '</span></button>';
     }).join('');
-    // Choice: pick 501 or Cricket for every leg but the last, which is always the Choice leg (owner 2026-11-04)
+    // Choice: pick 501 or Cricket for every leg but the last, which is always the Choice leg (owner 2026-11-04). Each leg
+    // is a tile that flips between the two games when tapped (owner 2026-12-19: one row per leg made setup scroll).
     var legs = '';
     if (picks.game === 'choice') {
       for (var i = 0; i < picks.bestOf; i++) {
-        var row = i < picks.bestOf - 1
-          ? [['x01', w.game501], ['cricket', w.gameCricket]].map(function (x) {
-            return '<button class="opt' + (picks.legs[i] === x[0] ? ' on' : '') + '" data-cs="leg" data-v="' + i + ':' + x[0] + '"><b>' + esc(x[1]) + '</b></button>';
-          }).join('')
-          : '<div class="lc">' + esc(w.legChoice) + '</div>';
-        legs += '<div class="lrow"><span class="ln">' + esc(fmt(w.legN, { n: i + 1 })) + '</span>' + row + '</div>';
+        var lab = '<span>' + esc(fmt(w.legN, { n: i + 1 })) + '</span>';
+        if (i === picks.bestOf - 1) { legs += '<div class="lt dec" title="' + esc(w.legChoice) + '">' + lab + '<b>' + esc(w.legChoiceTile) + '</b></div>'; continue; }
+        var g = picks.legs[i] === 'cricket' ? 'cricket' : 'x01';
+        legs += '<button class="lt ' + g + '" data-game="' + g + '" data-cs="leg" data-v="' + i + ':' + (g === 'x01' ? 'cricket' : 'x01') + '">' + lab
+          + '<b>' + esc(g === 'x01' ? w.game501 : w.gameCricket) + '</b></button>';
       }
-      legs = '<div class="legs">' + legs + '</div>';
+      legs = '<h3 class="lh">' + esc(w.legsTap) + '</h3><div class="legs n' + picks.bestOf + '">' + legs + '</div>';
     }
     var name = function (id, side, val, label) {
       return '<label class="nm side-' + side + '"><input id="' + id + '" type="text" maxlength="20" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="'
         + esc(w.namePlaceholder) + '" value="' + esc(val) + '"><span>' + esc(label) + '</span></label>';
     };
-    return '<div class="dds cs' + (me ? ' acct' : '') + '"><header class="dds-hd"><span></span><div class="ttl"><div class="t1">' + esc(w.appName) + '</div><div class="t2">' + esc(w.casualPlay)
-      + '</div></div><span></span></header>'
-      + (me ? renderPlayers(me, w) : '<h3>' + esc(w.players) + '</h3>' + name('csA', 'a', picks.a, w.player1) + name('csB', 'b', picks.b, w.player2))
-      + '<h3>' + esc(w.game) + '</h3><div class="games">' + games + '</div>'
-      + '<h3>' + esc(w.bestOf) + '</h3><div class="bests">' + bests + '</div>' + legs
-      + '<p class="first">' + esc(picks.bestOf === 1 ? w.firstTo1 : fmt(w.firstTo, { n: Math.floor(picks.bestOf / 2) + 1 })) + '</p>'
+    var head = '<header class="dds-hd"><span></span><div class="ttl"><div class="t1">' + esc(w.appName) + '</div><div class="t2">' + esc(w.casualPlay) + '</div></div><span></span></header>';
+    var players = me ? renderPlayers(me, w) : '<h3>' + esc(w.players) + '</h3>' + name('csA', 'a', picks.a, w.player1) + name('csB', 'b', picks.b, w.player2);
+    var choose = '<h3>' + esc(w.game) + '</h3><div class="games">' + games + '</div><h3>' + esc(w.bestOf) + '</h3><div class="bests">' + bests + '</div>' + legs;
+    var end = '<p class="first">' + esc(picks.bestOf === 1 ? w.firstTo1 : fmt(w.firstTo, { n: Math.floor(picks.bestOf / 2) + 1 })) + '</p>'
       + '<p class="cserr"></p><p class="nextb">' + esc(w.nextBull) + '</p>'
-      + '<button class="red go" data-cs="start">' + esc(w.startGame) + '</button></div>';
+      + '<button class="red go" data-cs="start">' + esc(w.startGame) + '</button>';
+    var cls = 'dds cs' + (me ? ' acct' : '') + (picks.game === 'choice' ? ' ch' : '');
+    // A wide window (a tablet or phone on its side) has two columns: the players and Start left, the picks right
+    // (owner 2026-12-19), so setup never scrolls and Start is always on screen.
+    if (Screens().isWide()) {
+      return '<div class="' + cls + ' wide csw' + (Screens().isCompactWide() ? ' cw' : '') + '"><div class="wl">' + head + players + end + '</div><div class="wr">' + choose + '</div></div>';
+    }
+    return '<div class="' + cls + '">' + head + players + choose + end + '</div>';
   }
 
   /* ---------- the page ---------- */
@@ -222,6 +227,7 @@
     function showSetup() {
       screen = null; match = null; mopts = null; chooser = null;
       root.innerHTML = renderSetup(data.picks, w, me ? { name: me.name, full: me.full, opp: data.opp } : undefined);
+      setupEl = root.firstChild; setupShape = shape();
       zoom();
       setupState();
     }
@@ -356,6 +362,18 @@
       });
     }
 
+    // Turning the phone redraws setup in its other layout (one column upright, two on its side), unless a name is being typed
+    // (the on-screen keyboard changes the window's size too) or this setup is no longer the one on screen.
+    var setupEl = null, setupShape = null;
+    function shape() { return Screens().isWide() ? (Screens().isCompactWide() ? 'cw' : 'w') : 'u'; }
+    if (typeof window !== 'undefined' && window.addEventListener) {
+      window.addEventListener('resize', function () {
+        if (!setupEl || root.firstChild !== setupEl || shape() === setupShape) return;
+        var a = doc && doc.activeElement;
+        if (a && a.tagName === 'INPUT' && root.contains(a)) return;
+        showSetup();
+      });
+    }
     root.addEventListener('input', function (ev) {
       var t = ev.target;
       if (!t || (t.id !== 'csA' && t.id !== 'csB')) return;

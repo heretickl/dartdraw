@@ -178,3 +178,98 @@
 .co-gform{margin-top:14px}
 .co-sheet .fx-add .fx-h{margin-top:4px}
 @media (prefers-reduced-motion:reduce){.co-ovl,.co-sheet{animation:none}}
+
+/* No screen scrolls (owner 2026-12-19): the Friends tab fills the room under the tabs. The list pages; the card is
+   compact and shrinks to the room if it must (.fit); the full head-to-head is a pop-up. */
+#scFriends .fx{flex:1;min-height:0;display:flex;flex-direction:column}
+#scFriends .fx-view{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+.fx-lv{flex:1;min-height:0;display:flex;flex-direction:column}
+.fx-lv .fx-search{flex:none;margin-top:8px;height:44px}
+.fx-lbody{flex:1;min-height:0;display:flex;flex-direction:column}
+.fx-lbody .fx-req{flex:none;margin-top:8px;padding:6px 10px;border-radius:12px}
+.fx-lbody .pl{flex:1;min-height:0;overflow:hidden;margin-top:4px}
+.fx-lbody .fx-row,.fx-lbody .fx-rq{height:62px;min-height:0;padding:0 2px;margin:0;border-bottom:1px solid rgba(255,255,255,.07)}
+.fx-lbody .fx-rq{background:linear-gradient(90deg,rgba(255,198,26,.08),transparent)}
+.fx-lbody .sc-empty{margin-top:10px}
+.fx-lv .fx-addbtn{flex:none;margin-top:8px;height:48px}
+.fx-pg{margin-top:4px}
+.fx-card.fit{flex:1;min-height:0;overflow:hidden;max-width:560px;width:100%;padding-bottom:0}
+.fx-card.fit>div{padding-bottom:4px}
+.fx-top{display:flex}
+.fx-back{padding:4px 2px;min-height:40px}
+.fx-head{display:flex;align-items:center;gap:12px;text-align:left}
+.fx-head .fx-ini.big{width:58px;height:58px;margin:0;font-size:22px}
+.fx-hn{flex:1;min-width:0}
+.fx-card h2{font-size:28px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;overflow-wrap:normal}
+.fx-head .fx-real{justify-content:flex-start;margin-top:4px}
+.fx-mid{display:flex;align-items:center;justify-content:space-around;gap:10px;margin-top:6px}
+.fx-score .fx-h2h{margin:4px 0 0}
+.fx-score .fx-h2h .s{font-size:44px}
+.fx-score .fx-gt.none{margin:8px 0}
+.fx-l5 .fx-lbl{margin:0 0 4px}
+.fx-cmp{margin-top:4px}
+.fx-cr{margin:6px 0}
+.fx-h2hb{margin-top:0;min-height:40px}
+.fx-state{margin-top:8px;padding:8px 10px}
+.fx-sbtns{margin-top:6px}
+.fx-play{height:52px;margin-top:10px}
+.fx-acts{margin-top:8px}
+.fx-acts button{min-height:44px}
+.fx-dlg.info{max-width:480px;max-height:calc(100% - 8px);display:flex;flex-direction:column}
+.fx-dbody{flex:1 1 auto;min-height:0;overflow:hidden}
+.fx-dbody .fx-sub:first-child{margin-top:0;border-top:0;padding-top:0}
+.fx-ovl{overflow:hidden}
+.scp.cw .fx-lv .fx-search{height:40px;margin-top:0}
+.scp.cw .fx-lbody .fx-row,.scp.cw .fx-lbody .fx-rq{height:52px}
+.scp.cw .fx-lbody .fx-req{display:none}
+.scp.cw .fx-lv .fx-addbtn{height:42px;margin-top:6px}
+.scp.cw .fx-pg button{height:40px}
+.fx-dbody>div,.fx-card.fit>div{display:flow-root}
+/* a wide screen: the card in two columns (the head-to-head on the left, Play and the actions on the right) */
+.scp.wide .fx-card.fit{max-width:none}
+.scp.wide .fx-cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:20px;align-items:center}
+.scp.wide .fx-c2 .fx-state:first-child{margin-top:0}
+/* the full head-to-head pop-up: never taller than the window; on a wide screen 01 and Cricket side by side */
+.fx-dlg.info{max-height:calc(100dvh - 24px)}
+.fx-grp .fx-sub{margin-top:0;border-top:0;padding-top:0}
+.fx-grp+.fx-grp{margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,.08)}
+.scp.wide .fx-dlg.info{max-width:820px}
+.scp.wide .fx-dbody>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));column-gap:24px}
+.scp.wide .fx-grp+.fx-grp{margin-top:0;padding-top:0;border-top:0}
+/* the friends list in the sheet: the sheet a fixed height, the list the room left over (pages, never scrolls) */
+.co-sheet.lv{height:86vh;height:86dvh;overflow:hidden;display:flex;flex-direction:column}
+.co-sheet.lv .co-body{flex:1;min-height:0;display:flex;flex-direction:column}
+.co-sheet.lv .co-hd,.co-sheet.lv .co-recent,.co-sheet.lv .fx-search,.co-sheet.lv .fx-addbtn,.co-sheet.lv .co-guest{flex:none}
+.co-lbox{flex:1;min-height:0;display:flex;flex-direction:column}
+.co-lbox .pl{flex:1;min-height:0;overflow:hidden}
+.co-lbox .fx-row{height:60px;min-height:0;padding:0 2px}
+.co-pg{margin-top:4px}
+@media (max-height:500px){.co-sheet.lv{height:calc(100dvh - 8px)}.co-sheet.lv .co-recent{display:none}.co-sheet.lv .fx-addbtn{height:42px;margin-top:6px}.co-sheet.lv .co-guest{min-height:42px;margin-top:6px}.co-sheet.lv .fx-search{height:40px;margin-top:6px}.co-lbox .fx-row{height:50px}}
+@media (max-height:500px) and (orientation:landscape){
+  .co-sheet.lv{max-width:860px;padding-top:8px}
+  .co-sheet.lv .co-grab{display:none}
+  .co-sheet.lv .co-body{display:grid;grid-template-columns:minmax(0,280px) minmax(0,1fr);grid-template-rows:auto auto auto 1fr;column-gap:18px}
+  .co-sheet.lv .co-hd{grid-column:1;grid-row:1}
+  .co-sheet.lv .fx-search{grid-column:1;grid-row:2}
+  .co-sheet.lv .fx-addbtn{grid-column:1;grid-row:3}
+  .co-sheet.lv .co-guest{grid-column:1;grid-row:4;align-self:start}
+  .co-sheet.lv .co-lbox{grid-column:2;grid-row:1/5;min-height:0}
+}
+/* review 2026-12-19: on a sideways phone the left column is narrow, so the Last 5 sits under the score, and no column
+   can push into the other */
+.scp.wide .fx-c1,.scp.wide .fx-c2{min-width:0}
+.scp.wide .fx-mid{flex-wrap:wrap;justify-content:center;gap:2px 14px}
+.scp.cw .fx-l5{display:flex;align-items:center;gap:8px}
+.scp.cw .fx-l5 .fx-lbl{margin:0}
+.scp.cw .fx-last span{width:28px;height:28px;font-size:14px}
+.fx-acts button{min-width:0;padding:0 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.scp.wide .fx-acts button{flex:1 1 0}
+/* the full head-to-head on a short sideways screen: tighter rows rather than smaller text */
+.scp.cw .fx-dlg.info{padding:10px 14px}
+.scp.cw .fx-dlg.info h3{font-size:18px;margin-bottom:2px}
+.scp.cw .fx-dlg.info .fx-cr{margin:2px 0;font-size:15px}
+.scp.cw .fx-dlg.info .fx-cr .k{margin-bottom:-2px}
+.scp.cw .fx-dlg.info .fx-dbtns{margin-top:6px}
+.scp.cw .fx-dlg.info .fx-dbtns button{min-height:40px}
+.fx-l5 .fx-lbl{white-space:nowrap}
+.scp.cw .fx-dlg.info .fx-cr .k{font-size:12.5px;letter-spacing:.08em}

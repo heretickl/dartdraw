@@ -110,3 +110,114 @@
 .scp .acc-toast{position:fixed;left:50%;bottom:18px;transform:translate(-50%,20px);opacity:0;pointer-events:none;background:#1b2530;border:1px solid rgba(255,255,255,.18);padding:10px 16px;border-radius:12px;font-size:14px;transition:all .3s;z-index:5}
 .scp .acc-toast.show{opacity:1;transform:translate(-50%,0)}
 @media (prefers-reduced-motion:reduce){.scp *,.scp *::before,.scp *::after{animation-duration:.01ms!important;animation-iteration-count:1!important;animation-delay:0s!important;transition:none!important}}
+
+/* No screen scrolls (owner 2026-12-19). The page is the window's height (DDAccount.fitPage sets its size and zoom); the
+   top part stays and one tab fills the rest. .wide: the top part is a column on the left, the tab on the right. */
+.scp{min-height:0;overflow:hidden}
+.sc-wrap{height:100%;display:flex;flex-direction:column;padding:10px 16px 12px;width:100%}
+.sc-side{flex:none;display:flex;flex-direction:column;min-height:0}
+.sc-main{flex:1;min-height:0;display:flex;flex-direction:column;margin-top:8px}
+.sc-pane{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+#scData{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+.scp.wide .sc-wrap{flex-direction:row;gap:20px;max-width:1280px}
+.scp.wide .sc-side{width:min(40%,430px);overflow:hidden}
+.scp.wide .sc-main{margin-top:0}
+.sc-me{margin:10px 2px 0;gap:12px}
+.sc-av{width:52px;height:52px}.sc-av span{width:44px;height:44px}
+.sc-av{font-size:20px}
+.sc-id{flex:1;min-width:0}
+.sc-me h1{font-size:clamp(22px,6vw,30px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;overflow-wrap:normal}
+.sc-me p{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;overflow-wrap:normal}
+.sc-play{flex:none;display:grid;place-items:center;height:46px;padding:0 18px;border-radius:14px;font:700 19px var(--bar);letter-spacing:.1em;color:#fff;text-decoration:none;
+  background:linear-gradient(180deg,#1f8dff,#0a5fd6);border:2px solid #4fc0ff;box-shadow:0 8px 20px -8px rgba(30,140,255,.75)}
+.sc-tabs{margin-top:10px;max-width:none}
+.sc-ctl{margin:8px 0 0;flex-wrap:nowrap}
+.sc-seg{flex:1;min-width:0}.sc-seg button{flex:1;padding:8px 4px;font-size:14px;min-height:40px}
+.sc-per{flex:none;min-height:40px;padding:8px 8px;max-width:38%}
+.sc-notes{margin-top:8px}.sc-notes:empty{display:none}
+.sc-notice{margin-bottom:0;padding:6px 10px}
+.sc-notice span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sc-sub{display:flex;gap:4px;margin-top:8px;border-bottom:1px solid rgba(255,255,255,.1)}
+.sc-sub button{flex:1;min-width:0;border:0;background:none;color:#9fb0c0;font:700 14px var(--bar);letter-spacing:.08em;padding:10px 2px;min-height:44px;cursor:pointer;
+  border-bottom:3px solid transparent;margin-bottom:-1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sc-sub button.on{color:#fff;border-bottom-color:var(--gold)}
+.scp.wide .sc-sub{flex-direction:column;border:0;gap:6px}
+.scp.wide .sc-sub button{border:1px solid rgba(255,255,255,.12);border-radius:12px;margin:0;text-align:left;padding:0 14px}
+.scp.wide .sc-sub button.on{border-color:var(--gold);background:rgba(255,198,26,.08)}
+.scp.wide.cw .sc-sub{display:grid;grid-template-columns:1fr 1fr}
+.scp.wide.cw .sc-sub button{min-height:40px}
+.scp.cw .sc-me p{display:none}
+.scp.cw .sc-wrap{padding:8px 16px 10px}
+
+/* Overview: the two cards and the summaries, shrunk to the room if it is short (.fit) */
+.sc-ov{flex:1;min-height:0;overflow:hidden}
+.sc-heads{margin-top:8px}
+.sc-hd{padding:10px 14px}
+.sc-hd .v{font-size:clamp(38px,10vw,56px)}
+.sc-two{grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.sc-two.one{grid-template-columns:1fr}
+.sc-kind{padding:10px 12px}
+.sc-kind h3{font-size:17px;margin:0 0 4px}
+.sc-kv{flex-direction:column;gap:0;padding:5px 0;font-size:13px}
+.sc-kv b{text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;overflow-wrap:normal}
+.sc-two.one .sc-kv{flex-direction:row;justify-content:space-between}
+.sc-two.one .sc-kv b{text-align:right}
+.sc-ov .sc-empty{padding:16px;margin-top:10px}
+.sc-ov .sc-cta{margin-top:10px}
+
+/* 501 and Cricket: the chart takes the room left over the 8 tiles */
+.sc-gp{flex:1;min-height:0;display:flex;flex-direction:column;padding-top:8px}
+.sc-gp .sc-chart{flex:1;min-height:60px;margin-top:4px;position:relative}
+.sc-gp .sc-chart svg{position:absolute;inset:0;width:100%;height:100%}
+.sc-gp .sc-chart .none{height:100%}
+.sc-gp .sc-tiles{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding-top:8px}
+.sc-gp .sc-tile{padding:8px}
+.sc-gp .sc-tile b{font-size:22px;margin-top:4px}
+.sc-gp .sc-tile .sc-lbl{font-size:9.5px;letter-spacing:.06em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sc-gp .sc-tile small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* Matches: as many rows as fit, then pages */
+.sc-mt{flex:1;min-height:0;display:flex;flex-direction:column;padding-top:8px}
+.sc-mt h2{margin:0;font:700 18px var(--bar);letter-spacing:.08em;color:#cfd8e1}
+.sc-mt .sc-hint{margin-bottom:4px}
+.sc-mt .pl{flex:1;min-height:0;overflow:hidden}
+.sc-m .sc-row{height:62px;min-height:0;padding:0 2px}
+.sc-pg{flex:none;display:grid;grid-template-columns:52px 1fr 52px;align-items:center;gap:8px;margin-top:6px}
+.sc-pg button{height:46px;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.05);color:#fff;font:700 24px var(--bar);cursor:pointer}
+.sc-pg button[disabled]{opacity:.3;cursor:default}
+.sc-pg .n{text-align:center;font:600 13px var(--man);color:#9fb0c0}
+
+/* A match's stats, in a pop-up the window's size at most */
+.sc-ovl{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:12px;background:rgba(0,0,0,.66)}
+.sc-dlg{width:100%;max-width:560px;max-height:100%;display:flex;flex-direction:column;border-radius:20px;padding:14px 16px;background:linear-gradient(180deg,#151e28,#0c1218);border:1px solid rgba(255,255,255,.16);box-shadow:0 30px 60px -20px #000}
+.sc-dlg h3{margin:0;font:700 22px var(--bar);letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sc-dlg .meta{margin:2px 0 6px;font-size:12.5px;color:#9fb0c0}
+.sc-dbody{flex:1 1 auto;min-height:0;overflow:hidden}
+.sc-cmps{display:grid;gap:10px}
+.scp.wide .sc-dlg{max-width:860px}
+.scp.wide .sc-cmps{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+.sc-cmp .hd,.sc-cr{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:center}
+.sc-cmp .hd{font:700 13px var(--bar);letter-spacing:.06em;color:#cfd8e1;padding-bottom:4px;border-bottom:1px solid rgba(255,255,255,.12)}
+.sc-cmp .hd span,.sc-cr span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:right}
+.sc-cmp .hd span:first-child,.sc-cr span:first-child{text-align:left}
+.sc-cr{font:700 17px var(--bar);padding:4px 0;border-bottom:1px solid rgba(255,255,255,.06)}
+.sc-cr span:first-child{font:600 11px var(--man);letter-spacing:.08em;color:#9fb0c0}
+.sc-cr span:nth-child(2){color:#9fe0ff}.sc-cr span:nth-child(3){color:#ffe08a}
+.sc-close{flex:none;margin-top:10px;height:48px;border-radius:12px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.05);color:#fff;font:700 17px var(--bar);letter-spacing:.1em;cursor:pointer}
+.sc-link{white-space:nowrap}
+/* a phone on its side: the left column is narrow and short */
+.scp.cw .sc-brand{display:none}
+.scp.cw .sc-bar{gap:10px}
+.scp.cw .sc-sp{display:none}
+.scp.cw .sc-bar .acc-lang{margin-right:auto}
+.scp.cw .sc-m .sc-row{height:54px}
+.sc-ov>div{display:flow-root}
+.sc-dlg{max-height:calc(100dvh - 24px)}
+.scp.cw .sc-cr{padding:2px 0;font-size:15px}.scp.cw .sc-cmp .hd{padding-bottom:2px}.scp.cw .sc-dlg{padding:10px 14px}.scp.cw .sc-close{height:42px;margin-top:6px}
+/* review 2026-12-19: labels at least 11px, and a tile's label may take two lines instead of being cut */
+.sc-gp .sc-tile .sc-lbl{font-size:11px;letter-spacing:.04em;white-space:normal;line-height:1.15;overflow:visible;text-overflow:clip;min-height:2.3em}
+.sc-tag{font-size:11px}
+.sc-gp .sc-tile small{font-size:11px}
+/* a narrow phone (360px): the bar and the filter keep inside the screen */
+@media (max-width:380px){.scp:not(.wide) .sc-brand{display:none}.scp:not(.wide) .sc-bar{gap:8px}.scp:not(.wide) .sc-sp{flex:1}
+  .sc-seg button{font-size:13px;letter-spacing:.04em;padding:8px 2px}}

@@ -79,56 +79,106 @@ test('played most with: 1 game, and 14 games', async () => {
   assert.ok(W.scWithGames1 && MS.scWithGames1 && /\{name\}/.test(W.scWithGames1) && /\{name\}/.test(MS.scWithGames1));
 });
 
-test('tapping the MPR card switches the chart label and the breakdown button', async () => {
+// No screen scrolls (owner 2026-12-19): the scorecard is four tabs, Overview · 501 · Cricket · Matches, instead of one long page.
+test('the scorecard has four tabs, Overview first, and Play in the header', async () => {
   const s = run(full); await tick();
-  assert.equal(txt(s.root.querySelector('#scChl')), W.scChartX);
-  s.tap('[data-g="c"]');
-  assert.equal(txt(s.root.querySelector('#scChl')), W.scChartC);
-  assert.equal(txt(s.root.querySelector('#scMoreL')), W.scMoreC);
-  s.tap('[data-g="x"]');
-  assert.equal(txt(s.root.querySelector('#scChl')), W.scChartX, 'and back');
+  assert.deepEqual(s.root.querySelectorAll('.sc-sub [data-sub]').map((b) => b.getAttribute('data-sub')), ['ov', 'x', 'c', 'm']);
+  assert.deepEqual(s.root.querySelectorAll('.sc-sub [data-sub]').map(txt), [W.scSubOv, W.scSub501, W.scSubCr, W.scSubM]);
+  assert.ok(s.root.querySelector('[data-sub="ov"]').classList.contains('on'));
+  assert.ok(s.root.querySelector('.sc-hd.x') && s.root.querySelector('.sc-kind.c'), 'Overview: the two cards and the summaries');
+  assert.ok(!s.root.querySelector('#scChart') && !s.root.querySelector('.sc-m'), 'no chart or matches list on Overview');
+  assert.ok(s.root.querySelector('.sc-me [data-go="#play"]'), 'Play sits in the header');
+  assert.ok(!s.root.querySelector('#scMore') && !s.root.querySelector('.sc-drawer'), 'nothing opens downwards');
 });
 
-test('the breakdown drawer lists the 8 01 tiles, then the 8 Cricket tiles', async () => {
+test('tapping the MPR card opens the Cricket tab: its chart and its 8 tiles', async () => {
   const s = run(full); await tick();
-  s.tap('#scMore');
-  assert.ok(s.root.querySelector('#scDrawer').classList.contains('open'));
-  const tiles = s.root.querySelectorAll('#scTiles .sc-tile');
-  assert.equal(tiles.length, 8);
-  assert.deepEqual(s.root.querySelectorAll('#scTiles .sc-lbl').map(txt), ['FIRST 9 AVG', 'CHECKOUTS', '180s', '140+', '100+', 'HIGH FINISH', 'BEST LEG', 'LEGS WON']);
-  assert.ok(txt(tiles[1]).includes('34%') && txt(tiles[1]).includes('52 of 153'), 'checkouts 52 of 153');
   s.tap('[data-g="c"]');
-  assert.equal(s.root.querySelectorAll('#scTiles .sc-tile').length, 8, 'Cricket has 8 tiles too');
-  assert.notDeepEqual(s.root.querySelectorAll('#scTiles .sc-lbl').map(txt), ['FIRST 9 AVG', 'CHECKOUTS', '180s', '140+', '100+', 'HIGH FINISH', 'BEST LEG', 'LEGS WON']);
+  assert.ok(s.root.querySelector('[data-sub="c"]').classList.contains('on'));
+  assert.equal(txt(s.root.querySelector('#scChl')), W.scChartC);
+  assert.equal(s.root.querySelectorAll('#scTiles .sc-tile').length, 8);
+  assert.notDeepEqual(s.root.querySelectorAll('#scTiles .sc-lbl').map(txt).slice(0, 2), ['FIRST 9 AVG', 'CHECKOUTS']);
+  s.tap('[data-sub="x"]');
+  assert.equal(txt(s.root.querySelector('#scChl')), W.scChartX);
+  assert.deepEqual(s.root.querySelectorAll('#scTiles .sc-lbl').map(txt), ['FIRST 9 AVG', 'CHECKOUTS', '180s', '140+', '100+', 'HIGH FINISH', 'BEST LEG', 'LEGS WON']);
+  assert.ok(txt(s.root.querySelectorAll('#scTiles .sc-tile')[1]).includes('52 of 153'), 'checkouts 52 of 153');
+  s.tap('[data-sub="ov"]');
+  assert.ok(s.root.querySelector('.sc-hd.x') && !s.root.querySelector('#scChart'), 'and back to Overview');
+});
+
+test('the tab is kept for the same player (EN | BM redraw)', async () => {
+  const s = run(full); await tick();
+  s.tap('[data-sub="m"]');
+  const r = newRoot(); SC.renderScorecard(r, s.ctx); await tick();
+  assert.ok(r.querySelector('[data-sub="m"]').classList.contains('on'));
+  click(r.querySelector('[data-sub="ov"]'));
+});
+
+test('matches page instead of scrolling: Page 1 of 2, then the next page', async () => {
+  const s = run(full, { rowsPerPage: 1 }); await tick();
+  s.tap('[data-sub="m"]');
+  assert.equal(s.root.querySelectorAll('.sc-m').length, 1);
+  assert.ok(txt(s.root.querySelector('.sc-m')).includes('Danny'));
+  assert.equal(txt(s.root.querySelector('.sc-pg .n')), 'Page 1 of 2');
+  assert.ok(s.root.querySelector('.sc-pg [data-pg="prev"]').hasAttribute('disabled'));
+  s.tap('.sc-pg [data-pg="next"]');
+  assert.ok(txt(s.root.querySelector('.sc-m')).includes('Sara'));
+  assert.equal(txt(s.root.querySelector('.sc-pg .n')), 'Page 2 of 2');
+  assert.ok(s.root.querySelector('.sc-pg [data-pg="next"]').hasAttribute('disabled'));
+  s.tap('[data-sub="ov"]');
+});
+
+test('everything on one page: no pager', async () => {
+  const s = run(full); await tick();
+  s.tap('[data-sub="m"]');
+  assert.equal(s.root.querySelectorAll('.sc-m').length, 2);
+  assert.ok(!s.root.querySelector('.sc-pg .n'), 'no page numbers');
+  s.tap('[data-sub="ov"]');
 });
 
 test('a name from the server is shown as text, never as markup', async () => {
   const s = run(full); await tick();
+  s.tap('[data-sub="m"]');
   assert.ok(txt(s.root).includes('Danny <b>'));
   assert.ok(!s.root.querySelector('#scRecent b'));
+  s.tap('[data-sub="ov"]');
 });
 
-test('a recent match opens its stats: asks the server once and shows both players\' tiles', async () => {
+test('a recent match opens its stats in a pop-up: asks the server once, both players side by side', async () => {
   const s = run(full); await tick();
+  s.tap('[data-sub="m"]');
   s.tap('.sc-m .sc-row'); await tick();
   assert.equal(s.calls.filter((c) => c.startsWith('/api/games/one?id=11111111')).length, 1);
-  assert.equal(s.root.querySelector('.sc-m').querySelectorAll('.sc-tile').length, 16, 'both players, 8 tiles each');
-  s.tap('.sc-m .sc-row'); s.tap('.sc-m .sc-row'); await tick();   // close and open again
+  const dlg = s.root.querySelector('.sc-ovl .sc-dlg');
+  assert.ok(dlg, 'a pop-up, not a drawer');
+  assert.deepEqual(dlg.querySelectorAll('.sc-cmp .hd span').map(txt).slice(1), ['Ahmad F', 'Danny <b>']);
+  const rows = dlg.querySelectorAll('.sc-cmp .sc-cr');
+  assert.equal(rows.length, 8, 'the 8 01 numbers');
+  assert.equal(rows[0].querySelectorAll('span').length, 3, 'name, mine, theirs');
+  s.tap('.sc-dlg [data-close]');
+  assert.ok(!s.root.querySelector('.sc-ovl'), 'closed');
+  s.tap('.sc-m .sc-row'); await tick();
+  assert.ok(s.root.querySelector('.sc-ovl .sc-cmp'), 'open again at once');
   assert.equal(s.calls.filter((c) => c.startsWith('/api/games/one?id=11111111')).length, 1, 'not fetched again');
+  s.tap('.sc-dlg [data-close]'); s.tap('[data-sub="ov"]');
 });
 
 test('a Choice match row shows both 3DA and MPR', async () => {
   const ch = clone(full);
   ch.recent[0].game = 'choice'; ch.recent[0].headline = { avg3: 61.9, mpr: 2.4 };
   const s = run(ch); await tick();
+  s.tap('[data-sub="m"]');
   const row = txt(s.root.querySelector('.sc-m .sc-row'));
+  s.tap('[data-sub="ov"]');
   assert.ok(row.includes('3DA 61.9') && row.includes('MPR 2.4'), row);
   assert.ok(!/\{\w+\}/.test(txt(s.root)), 'no literal {x}');
 });
 
 test('a 501 row shows only its 3DA, a Cricket row only its MPR', async () => {
   const s = run(full); await tick();
+  s.tap('[data-sub="m"]');
   const rows = s.root.querySelectorAll('.sc-m .sc-row').map(txt);
+  s.tap('[data-sub="ov"]');
   assert.ok(rows[0].includes('3DA 61.9') && !rows[0].includes('MPR'), rows[0]);
   assert.ok(rows[1].includes('MPR 2.4') && !rows[1].includes('3DA'), rows[1]);
 });
@@ -161,4 +211,21 @@ test('a 401 from the server sends the player to log in', async () => {
     setPlayer(p) { if (!p) forgot = true; }, go(h) { went = h; }, setLang() {}, api: async () => ({ ok: false, status: 401, body: { code: 'not_authenticated' } }) });
   await tick();
   assert.ok(forgot && went === '', 'forgot the player and went to the start screen');
+});
+
+// Measuring how many rows fit draws the list on trial first; only the last draw is the real one, so a list on page 2 is
+// not sent back to page 1 by the trial draws (owner 2026-12-19: Next did nothing on a small phone).
+test('fitRows: only the last draw is final, with the rows that fit', () => {
+  const calls = [];
+  let shown = 0;
+  const list = { get scrollHeight() { return shown * 60; }, clientHeight: 250, getBoundingClientRect: () => ({ height: 250 }) };
+  const row = { getBoundingClientRect: () => ({ height: 60 }) };
+  list.querySelector = () => row;
+  const host = { querySelector: () => list };
+  const per = SC.fitRows(host, 12, (n, final) => { shown = n; calls.push([n, !!final]); });
+  assert.equal(per, 4);
+  assert.deepEqual(calls.map((c) => c[1]), calls.map((c, i) => i === calls.length - 1), 'only the last draw is final');
+  assert.deepEqual(calls[calls.length - 1], [4, true]);
+  const fixed = []; SC.fitRows(host, 12, (n, final) => fixed.push([n, !!final]), 3);
+  assert.deepEqual(fixed, [[3, true]]);
 });

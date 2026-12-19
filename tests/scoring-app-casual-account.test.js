@@ -369,3 +369,18 @@ test('a dropped save shows the could-not-be-saved line', async () => {
   assert.equal(saves(e).length, 1);
   assert.equal(global.DD_CASUAL_MS.saveDropped, 'Permainan ini tidak dapat disimpan.');
 });
+
+// No screen scrolls (owner 2026-12-19): the Choose opponent list shows the friends that fit, then ‹ Page n of m ›.
+test('Choose opponent: the friends list pages instead of scrolling', async () => {
+  const s = site(env());
+  s.ctx.rowsPerPage = 3;
+  s.tap('[data-cs="opp"]'); await tick();
+  assert.equal(s.root.querySelectorAll('.co-list .fx-row').length, 3);
+  assert.equal(txt(s.q('.co-pg .n')), 'Page 1 of 2');
+  s.tap('.co-pg [data-pg="next"]');
+  assert.equal(s.root.querySelectorAll('.co-list .fx-row').length, 1);
+  assert.equal(txt(s.q('.co-pg .n')), 'Page 2 of 2');
+  typeInto(s.q('.co-sheet .fx-search'), 'soo');
+  assert.equal(txt(s.q('.co-list .fx-row b')), 'Mei');
+  assert.ok(!s.q('.co-pg'), 'one page: no pager');
+});

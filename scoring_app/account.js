@@ -86,10 +86,10 @@
     return '<div class="acc' + (ctx.intro ? ' intro' : '') + (ctx.wide ? ' wide' : '') + (o.compact ? ' compact' : '') + '">'
       + '<div class="acc-bg"></div>'
       + '<div class="acc-top in" style="animation-delay:.1s">' + langSwitch(ctx) + '</div>'
-      + '<div class="acc-main"><div class="acc-hero">'
+      + '<div class="acc-main fit"><div class="acc-in"><div class="acc-hero">'
       + '<div class="acc-board in" style="animation-delay:.05s">' + boardSvg() + '</div>'
       + '<div class="acc-logo in" style="animation-delay:.25s"><h1>' + esc(w.appName) + '</h1><p>' + esc(w.accTag) + '</p></div>'
-      + '</div>' + card + '</div>'
+      + '</div>' + card + '</div></div>'
       + '<div class="acc-toast" role="status" aria-live="polite"></div></div>';
   }
 
@@ -396,10 +396,52 @@
     });
   }
 
+  /* ---------- no screen scrolls (owner 2026-12-19) ---------- */
+
+  /* The account screens and the scorecard are as tall as the window and never scroll. Each is laid out to fit a window at
+     least NEED tall (by its shape, like the scoring screens: upright, a phone on its side, a wide screen); a shorter window
+     draws the whole page smaller by one zoom, so a phone held one way always shows the same size. */
+  var NEED = { upright: 640, compact: 360, wide: 560 };
+  function shapeNow() {
+    var S = typeof self !== 'undefined' && self.DDScreens;
+    if (!S || !S.isWide()) return 'upright';
+    return S.isCompactWide() ? 'compact' : 'wide';
+  }
+  function fitPage(el) {
+    if (!el || !el.style || typeof window === 'undefined' || typeof document === 'undefined' || !document.documentElement) return;
+    var w = document.documentElement.clientWidth || window.innerWidth, h = window.innerHeight;
+    if (!w || !h) return;
+    var shape = shapeNow(), z = Math.min(1, h / NEED[shape]);
+    el.style.zoom = z;
+    el.style.width = Math.floor(w / z) + 'px';
+    el.style.height = Math.floor(h / z) + 'px';
+    ['wide', 'cw'].forEach(function (c, i) {
+      var on = i === 0 ? shape !== 'upright' : shape === 'compact';
+      if (on) el.classList.add(c); else el.classList.remove(c);
+    });
+    var boxes = el.querySelectorAll('.fit');
+    for (var i = 0; i < boxes.length; i++) fitInside(boxes[i]);
+  }
+  /* A box with a set size (.fit) whose content could still be taller (a long name, a big font setting): the content is
+     drawn smaller until it fits, never below 0.6. Its content is its one child. */
+  function fitInside(box) {
+    var inner = box && box.firstElementChild;
+    if (!inner || !inner.style || !box.getBoundingClientRect) return;
+    inner.style.zoom = '';
+    for (var k = 0; k < 4; k++) {
+      // what the box shows against what its content needs (the content's margins too)
+      var have = box.clientHeight, need = box.scrollHeight;
+      if (!(have > 0) || !(need > have + 1)) return;
+      var z = Math.max(0.6, (Number(inner.style.zoom) || 1) * have / need * 0.98);
+      inner.style.zoom = z;
+      if (z <= 0.6) return;
+    }
+  }
+
   return {
     renderLogin: renderLogin, renderRegister: renderRegister, renderForgot: renderForgot, renderResend: renderResend,
     renderVerify: renderVerify, renderReset: renderReset, renderChangePassword: renderChangePassword, renderProfile: renderProfile,
-    shell: shell, wire: wire, toast: toast, link: link, errorText: errorText, dateWords: dateWords, esc: esc, fmt: fmt,
+    shell: shell, wire: wire, toast: toast, fitPage: fitPage, fitInside: fitInside, link: link, errorText: errorText, dateWords: dateWords, esc: esc, fmt: fmt,
     ORGANISER_APP: ORGANISER_APP
   };
 });

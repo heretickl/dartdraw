@@ -172,6 +172,7 @@
       else if (r.name === 'password') { Account.renderChangePassword(fresh(), ctx, false); }
       else { g().DDScorecard.renderScorecard(fresh(), ctx); }
       el = view;
+      fitAccount();
       if (flash) { Account.toast(el, flash); flash = null; }
     }
 
@@ -208,6 +209,11 @@
         if (changed && ['', 'play', 'profile', 'password'].indexOf(name) >= 0) route();
       });
     }
+    /* The account screens and the scorecard: the window's height, never scrolled (DDAccount.fitPage). */
+    function fitAccount() {
+      var page = view && view.querySelector('.acc, .scp');
+      if (page && Account.fitPage) Account.fitPage(page);
+    }
     function formBusy() { return !!(view && view.querySelector('.go.busy')); }
     root.addEventListener('input', function () { typed = true; });
 
@@ -218,6 +224,9 @@
       win.addEventListener('resize', function () {
         var acc = view && view.querySelector('.acc');
         if (acc && Screens) { if (Screens.isWide()) acc.classList.add('wide'); else acc.classList.remove('wide'); }
+        var a = win.document && win.document.activeElement;
+        if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.type !== 'button') return;
+        fitAccount();
       });
     }
     /* Whether this site has player accounts. No answer keeps what the phone knew. A change redraws, except over a game

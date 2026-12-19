@@ -94,9 +94,29 @@
 @keyframes acc-up{to{opacity:1;transform:none}}
 .acc-toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,40px);opacity:0;padding:12px 18px;border-radius:12px;background:#121a23;border:1px solid rgba(255,255,255,.14);font-size:14px;transition:all .3s;z-index:5;width:max-content;max-width:calc(100vw - 32px);text-align:center;pointer-events:none}
 .acc-toast.show{opacity:1;transform:translate(-50%,0)}
-.acc.wide .acc-main{flex-direction:row;gap:clamp(40px,7vw,110px)}
+.acc.wide .acc-in{flex-direction:row;gap:clamp(40px,7vw,110px)}
 .acc.wide .acc-board{width:min(34vw,52vh,420px)}
 .acc.wide.compact .acc-board{width:min(28vw,42vh,340px)}
 .acc.wide .acc-card{margin-top:0;max-width:440px;padding:30px 28px 26px}
 @media (max-width:360px){.acc .two{grid-template-columns:1fr;gap:0}}
 @media (prefers-reduced-motion:reduce){.acc *,.acc *::before,.acc *::after,.acc-bg{animation-duration:.01ms!important;animation-iteration-count:1!important;animation-delay:0s!important;transition:none!important}}
+
+/* No screen scrolls (owner 2026-12-19): the page is the window's height (DDAccount.fitPage); the logo and the card sit in
+   .acc-in, drawn a little smaller (fitInside) when a form is taller than the window. */
+.acc{min-height:0;overflow:hidden}
+.acc-main{min-height:0;overflow:hidden;display:block;padding:0}
+.acc-in{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:8px 16px 14px}
+.acc.cw .acc-board{width:min(22vw,24vh,150px)}
+.acc.cw .acc-top{padding-top:8px}
+/* a phone on its side: the language switch floats in the corner and the form is tighter, so the text keeps its size */
+.acc.cw .acc-top{position:absolute;top:0;right:0;padding:8px 10px 0}
+.acc.cw .acc-in{padding:6px 16px}
+.acc.cw .acc-card{padding:12px 18px 10px}
+.acc.cw .acc-card h2{font-size:21px;margin-bottom:2px}
+.acc.cw .acc-card .sub{margin-bottom:8px}
+.acc.cw .fld{margin-bottom:8px}
+.acc.cw .err{min-height:10px;margin-bottom:4px}
+.acc.cw .btn{height:50px}
+.acc.cw .or{margin:8px 0}
+/* review 2026-12-19: on a sideways phone the language switch sits over the logo side, clear of the card */
+.acc.cw .acc-top{right:auto;left:0;padding:8px 0 0 10px}

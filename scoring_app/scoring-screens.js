@@ -254,10 +254,12 @@
       return '<button class="bb side-' + s + '"' + act('bull', s) + '><b>' + esc(v.sides[s].name) + '</b><span>' + esc(sub) + '</span></button>';
     }).join('') + '</div>';
   }
+  /* The bull and Choice screens come in two parts, [explanation, buttons]: one after the other upright, side by side on
+     a wide window (owner 2026-12-19: no screen scrolls). */
   function openingBull(v, o) {
     var w = o.words;
-    return '<section class="panel bullp"><div class="tg">' + ICON.target + '</div><div class="bt"><h3>' + esc(w.bullThrow) + '</h3><h4>' + esc(w.bullOne) + '</h4><p>'
-      + esc(w.closestStarts) + '</p></div></section>' + bullButtons(v, o, fmt(w.startsLeg, { n: 1 })) + '<p class="again">' + esc(w.throwAgain) + '</p>';
+    return ['<section class="panel bullp"><div class="tg">' + ICON.target + '</div><div class="bt"><h3>' + esc(w.bullThrow) + '</h3><h4>' + esc(w.bullOne) + '</h4><p>'
+      + esc(w.closestStarts) + '</p></div></section>', bullButtons(v, o, fmt(w.startsLeg, { n: 1 })) + '<p class="again">' + esc(w.throwAgain) + '</p>'];
   }
   function legsBox(v, o) {
     return '<div class="legs lbox"><span class="lb">' + esc(o.words.legs) + '</span><span class="ls">' + v.legsWon.a + ' - ' + v.legsWon.b + '</span></div>';
@@ -265,10 +267,10 @@
   function undoRow(o) { return '<div class="undorow"><button class="dk undob"' + act('undo') + '>' + ICON.undo + '<span>' + esc(o.words.undo) + '</span></button></div>'; }
   function decidingBull(v, o, choiceDecider) {
     var w = o.words, s = v.bull.side;
-    return '<section class="decp"><div><span class="pill gold">' + esc(w.decidingLeg) + '</span><h2>' + esc(fmt(w.bullForLeg, { n: v.bull.leg + 1 })) + '</h2></div>' + legsBox(v, o) + '</section>'
+    return ['<section class="decp"><div><span class="pill gold">' + esc(w.decidingLeg) + '</span><h2>' + esc(fmt(w.bullForLeg, { n: v.bull.leg + 1 })) + '</h2></div>' + legsBox(v, o) + '</section>'
       + '<section class="panel bullp"><div class="tg">' + ICON.target + '</div><div class="bt"><h3>' + esc(w.bullThrow) + '</h3><h4>'
-      + esc(fmt(w.throwsFirst, { name: v.sides[s].name })) + '</h4><p>' + esc(w.lostOpening) + '</p></div></section>'
-      + bullButtons(v, o, choiceDecider ? w.chooses : fmt(w.startsLeg, { n: v.bull.leg + 1 })) + undoRow(o);
+      + esc(fmt(w.throwsFirst, { name: v.sides[s].name })) + '</h4><p>' + esc(w.lostOpening) + '</p></div></section>',
+      bullButtons(v, o, choiceDecider ? w.chooses : fmt(w.startsLeg, { n: v.bull.leg + 1 })) + undoRow(o)];
   }
   /* The deciding leg set to Choice (approved 06c): three steps, then the closest picks "I'll start the leg" or "I'll pick
      the game", and the game is tapped below; the confirm pop-up (06d) comes up once both are picked. */
@@ -287,15 +289,15 @@
       + '<button class="' + (game === 'x01' ? lit : 'dk') + '"' + act('cgame', 'x01') + '>' + esc(w.game501) + '</button>'
       + '<button class="' + (game === 'cricket' ? lit : 'dk') + '"' + act('cgame', 'cricket') + '>' + esc(w.gameNameCricket) + '</button></div></section>';
     picks += undoRow(o);
-    if (!pick || !game) return head + picks;
+    if (!pick || !game) return [head, picks, ''];
     var picker = pick === 'start' ? ot : by, starter = pick === 'start' ? by : ot;
-    return head + picks + pop(starter, '<span class="pill gold">' + esc(w.decidingLeg) + '</span>'
+    return [head, picks, pop(starter, '<span class="pill gold">' + esc(w.decidingLeg) + '</span>'
       + '<div class="sub">' + esc(fmt(w.legScore, { n: v.choice.leg + 1, a: v.legsWon.a, b: v.legsWon.b })) + '</div>'
       + '<div class="big">' + esc(game === 'x01' ? w.game501 : w.gameCricket) + '</div>'
       + '<h2>' + esc(fmt(w.startsFirst, { name: up(v.sides[starter].name) })) + '</h2>'
       + '<p>' + esc(fmt(w.choseLine, { starter: v.sides[starter].name, picker: v.sides[picker].name, game: game === 'x01' ? w.game501 : w.gameNameCricket })) + '</p>'
       + '<div class="two"><button class="dk"' + act('cchange') + '>' + esc(w.change) + '</button><button class="blue"' + act('cgo') + '>'
-      + esc(fmt(w.startLeg, { n: v.choice.leg + 1 })) + '</button></div>', 'confirm');
+      + esc(fmt(w.startLeg, { n: v.choice.leg + 1 })) + '</button></div>', 'confirm')];
   }
 
   /* ---------- a leg's turns, and changing one ---------- */
@@ -324,15 +326,33 @@
       if (locked) return '<span class="' + cls + '">' + esc(shownScore) + '</span><span class="c lf">' + esc(left) + '</span>';
       return '<button class="' + cls + '"' + act('edit', t.turnId) + '>' + esc(shownScore) + '</button><span class="c lf">' + esc(left) + '</span>';
     };
-    var body = rows.map(function (r) { return '<div class="trow"><span class="c n">' + r.turn + '</span>' + cell(r.a) + cell(r.b) + '</div>'; }).join('');
-    return '<section class="turnsp"><div class="tabs">' + tabs + '</div>'
-      + '<h2>' + esc(fmt(w.turnsTitle, { n: leg + 1, game: game === 'cricket' ? up(w.gameNameCricket) : w.gameNameX01 })) + '</h2>'
+    // No screen scrolls (owner 2026-12-19): a long leg comes in pages, opening on the page with the latest turn. Pages are
+    // counted back from the latest turn, so the last page is always full and the first one holds what is left over.
+    var per = turnsPerPage(o), pages = Math.max(1, Math.ceil(rows.length / per));
+    var page = typeof o.popup.page === 'number' ? Math.max(0, Math.min(pages - 1, o.popup.page)) : pages - 1;
+    var end = rows.length - (pages - 1 - page) * per, shown = rows.slice(Math.max(0, end - per), end);
+    var row = function (r) { return '<div class="trow"><span class="c n">' + r.turn + '</span>' + cell(r.a) + cell(r.b) + '</div>'; };
+    var table = function (part) {
+      return '<div class="panel tbl' + (game === 'cricket' ? ' cr' : '') + '"><div class="thd"><span>' + esc(w.turnCol) + '</span><span class="side-a">' + esc(up(v.sides.a.name)) + '</span><span class="side-b">' + esc(up(v.sides.b.name)) + '</span></div>'
+        + (game === 'cricket' ? '' : '<div class="tsub"><span></span><span>' + esc(w.scoredCol) + '</span><span>' + esc(w.leftCol) + '</span><span>' + esc(w.scoredCol) + '</span><span>' + esc(w.leftCol) + '</span></div>')
+        + part.map(row).join('') + '</div>';
+    };
+    var half = per / 2;
+    var tables = o.wide ? '<div class="tcols">' + table(shown.slice(0, half)) + table(shown.slice(half)) + '</div>' : table(shown);
+    var pager = pages > 1
+      ? '<div class="tpager"><button class="dk earlier"' + (page > 0 ? act('turnsPage', page - 1) : ' disabled') + '>' + esc(w.earlier) + '</button><span>'
+        + esc(fmt(w.turnsRange, { a: shown[0].turn, b: shown[shown.length - 1].turn, n: rows[rows.length - 1].turn }))
+        + '</span><button class="dk later"' + (page < pages - 1 ? act('turnsPage', page + 1) : ' disabled') + '>' + esc(w.later) + '</button></div>'
+      : '';
+    var title = '<h2>' + esc(fmt(w.turnsTitle, { n: leg + 1, game: game === 'cricket' ? up(w.gameNameCricket) : w.gameNameX01 })) + '</h2>'
       + (locked ? '<p class="subl locked">' + esc(w.turnsLocked) + '</p>'
-        : first ? '<p class="subl">' + esc(fmt(game === 'cricket' ? w.turnsSubCricket : w.turnsSub, { name: v.sides[first].name })) + '</p>' : '')
-      + '<div class="panel tbl' + (game === 'cricket' ? ' cr' : '') + '"><div class="thd"><span>' + esc(w.turnCol) + '</span><span class="side-a">' + esc(up(v.sides.a.name)) + '</span><span class="side-b">' + esc(up(v.sides.b.name)) + '</span></div>'
-      + (game === 'cricket' ? '' : '<div class="tsub"><span></span><span>' + esc(w.scoredCol) + '</span><span>' + esc(w.leftCol) + '</span><span>' + esc(w.scoredCol) + '</span><span>' + esc(w.leftCol) + '</span></div>')
-      + body + '</div><button class="dk wide"' + act('closePop') + '>' + esc(w.backToGame) + '</button></section>';
+        : first ? '<p class="subl">' + esc(fmt(game === 'cricket' ? w.turnsSubCricket : w.turnsSub, { name: v.sides[first].name })) + '</p>' : '');
+    return '<section class="turnsp"><div class="ttop"><div class="tabs">' + tabs + '</div><div class="tt">' + title + '</div></div>'
+      + tables + '<div class="tfoot">' + pager + '<button class="dk wide back"' + act('closePop') + '>' + esc(w.backToGame) + '</button></div></section>';
   }
+  /* Turns per page: what fits each layout's design height (owner 2026-12-19): one column of 8 upright, two columns of 6
+     on a wide screen, two of 4 on a phone on its side. */
+  function turnsPerPage(o) { return o && o.wide ? (o.compactWide ? 8 : 12) : 8; }
   function findTurn(rows, id) {
     for (var i = 0; i < rows.length; i++) {
       if (rows[i].a && rows[i].a.turnId === id) return { side: 'a', turn: rows[i].turn, t: rows[i].a };
@@ -416,12 +436,14 @@
     var btns = (o.summaryButtons || []).map(function (b) {
       return '<button class="' + (b.main ? 'red main' : 'dk') + '"' + act(b.act) + '>' + esc(b.label) + '</button>';
     }).join('');
-    return '<section class="sum"><div class="top">' + card(win, 'win', w.winner)
+    var top = '<div class="top">' + card(win, 'win', w.winner)
       + '<div class="legs lbox"><span class="lb">' + esc(w.legs) + '</span><span class="ls side-' + win + '">' + v.legsWon[win] + '-' + v.legsWon[run] + '</span></div>'
-      + card(run, 'run', w.runnerUp) + '</div>'
-      + '<div class="panel ltab"><h3>' + esc(w.legs) + '</h3><div class="lhd"><span>' + esc(w.legCol) + '</span><span>' + esc(w.wonByCol) + '</span><span>' + esc(w.gameCol)
-      + '</span><span>' + esc(w.finishCol) + '</span><span>' + esc(w.dartsCol) + '</span></div>' + rows + '</div>'
-      + saved + '<div class="btns">' + btns + '</div></section>';
+      + card(run, 'run', w.runnerUp) + '</div>';
+    var table = '<div class="panel ltab"><h3>' + esc(w.legs) + '</h3><div class="lhd"><span>' + esc(w.legCol) + '</span><span>' + esc(w.wonByCol) + '</span><span>' + esc(w.gameCol)
+      + '</span><span>' + esc(w.finishCol) + '</span><span>' + esc(w.dartsCol) + '</span></div>' + rows + '</div>';
+    // A wide window: the result, the saved line and the buttons left, the legs table right (owner 2026-12-19).
+    if (o.wide) return '<div class="wl"><section class="sum">' + top + saved + '<div class="btns">' + btns + '</div></section></div><div class="wr">' + table + '</div>';
+    return '<section class="sum">' + top + table + saved + '<div class="btns">' + btns + '</div></section>';
   }
 
   /* ---------- the whole screen ---------- */
@@ -429,15 +451,18 @@
   function render(v, o) {
     var body = '', pops = '', p = o.popup || null, hd = o, wide = false, cw = false;
     if (p && (p.kind === 'turns' || p.kind === 'edit')) {
-      body = turnsScreen(v, { words: o.words, popup: { leg: p.leg }, turns: o.turns, lockTurns: o.lockTurns });
+      body = turnsScreen(v, { words: o.words, popup: { leg: p.leg, page: p.page }, turns: o.turns, lockTurns: o.lockTurns, wide: !!o.wide, compactWide: !!o.compactWide });
+      wide = !!o.wide; cw = wide && !!o.compactWide;
       if (p.kind === 'edit' && !(o.lockTurns && v.winner)) pops = editPop(v, o);
     } else if (v.winner) {
       hd = Object.assign({}, o, { pill: null });
       body = summary(v, o);
-    } else if (v.ask === 'bull') {
-      body = v.bull.leg === 0 ? openingBull(v, o) : decidingBull(v, o, true);
-    } else if (v.ask === 'choice') {
-      body = choiceScreen(v, o);
+      wide = !!o.wide; cw = wide && !!o.compactWide;
+    } else if (v.ask === 'bull' || v.ask === 'choice') {
+      var bp = v.ask === 'choice' ? choiceScreen(v, o) : v.bull.leg === 0 ? openingBull(v, o) : decidingBull(v, o, true);
+      wide = !!o.wide; cw = wide && !!o.compactWide;
+      body = wide ? '<div class="wl">' + (cw ? header(o, true) : '') + bp[0] + '</div><div class="wr">' + bp[1] + '</div>' : bp[0] + bp[1];
+      if (bp[2]) pops = bp[2];
     } else if (v.ask === 'turn') {
       // [left, right]: stacked on a phone; side by side on a wide screen (owner 2026-11-04), scores left, keys right.
       // A short wide window (a phone on its side) has the compact layout: the header moves into the left column, so the
@@ -458,12 +483,14 @@
       var gb = (o.gearButtons || [])[p.i] || {}, c = gb.confirm || {};
       pops = pop(v.throwing || 'a', '<h2>' + esc(c.title) + '</h2><p>' + esc(c.text) + '</p><div class="two"><button class="dk"' + act('closePop') + '>' + esc(o.words.cancel) + '</button><button class="red"' + act('gearYes') + '>' + esc(c.yes) + '</button></div>', 'bustq');
     }
-    var head = cw ? '' : header(hd);
+    var turnsOpen = !!(p && (p.kind === 'turns' || p.kind === 'edit'));
+    // the summary keeps the full header (MATCH OVER) on a phone on its side; the turns list has the slim one
+    var head = !cw ? header(hd) : turnsOpen ? header(hd, true) : v.winner ? header(hd) : '';
     if (v.winner && !(p && (p.kind === 'turns' || p.kind === 'edit'))) {
       head = head.replace(/<div class="rt">[\s\S]*?<\/div><\/header>$/, '<div class="rt"><span class="pill over">' + esc(o.words.matchOver) + '</span></div></header>');
     }
     var compact = !wide && v.ask === 'turn' && v.game === 'x01' && (o.mode || 'total') === 'darts' && !(p && (p.kind === 'turns' || p.kind === 'edit'));
-    return '<div class="dds' + (v.throwing ? ' throw-' + v.throwing : '') + (v.game ? ' g-' + v.game : '') + (compact ? ' compact' : '') + (wide ? ' wide' : '') + (cw ? ' cw' : '') + (p && (p.kind === 'turns' || p.kind === 'edit') ? ' turnsv' : (v.ask === 'turn' && !v.winner ? ' play' : '')) + '">' + head + body + pops + '</div>';
+    return '<div class="dds' + (v.throwing ? ' throw-' + v.throwing : '') + (v.game ? ' g-' + v.game : '') + (compact ? ' compact' : '') + (wide ? ' wide' : '') + (cw ? ' cw' : '') + (turnsOpen ? ' turnsv' : v.winner ? ' sumv' : (v.ask === 'turn' && !v.winner ? ' play' : '')) + '">' + head + body + pops + '</div>';
   }
 
   /* A screen clearly wider than tall (a tablet or phone on its side, a laptop) gets the side-by-side layout. */
@@ -497,7 +524,9 @@
     if (!w) return;
     var h = typeof window !== 'undefined' && window.innerHeight;
     var sideways = !!(h && w >= h * 1.2), box = !sideways ? UPRIGHT : h < COMPACT_UNDER ? COMPACT : WIDE;
-    var z = Math.min(box.max || Infinity, w / box.w, h ? h / box.h : Infinity);
+    // Rounded down to 4 places: a zoom a hair too big drew the screen 0.004px past the window, which some browsers
+    // round up to a 1px scroll (Galaxy Tab upright, review 2026-12-19).
+    var z = Math.floor(Math.min(box.max || Infinity, w / box.w, h ? h / box.h : Infinity) * 1e4) / 1e4;
     // Only the sideways play screen is drawn 1280 wide; the other screens keep their 660 column, centred, at the same z.
     var wideLayout = !!(el.classList && el.classList.contains('wide'));
     el.style.zoom = z;
@@ -578,14 +607,15 @@
         case 'cgo': if (match.choice(ui.choicePick, ui.choiceGame).ok) { ui.choicePick = null; ui.choiceGame = null; } break;
         case 'turns': ui.popup = { kind: 'turns', leg: v.leg !== null ? v.leg : Math.max(0, v.legs.length - 1) }; ui.typed = ''; ui.cur = []; break;
         case 'turnsLeg': ui.popup = { kind: 'turns', leg: Number(val) }; break;
-        case 'edit': if (opts.lockTurns && v.winner) break; ui.popup = { kind: 'edit', leg: ui.popup ? ui.popup.leg : v.leg, turnId: val, error: null }; ui.typed = ''; ui.cur = []; break;
-        case 'closeEdit': ui.popup = { kind: 'turns', leg: ui.popup.leg }; ui.typed = ''; ui.cur = []; break;
+        case 'turnsPage': if (ui.popup && ui.popup.kind === 'turns') ui.popup.page = Number(val); break;
+        case 'edit': if (opts.lockTurns && v.winner) break; ui.popup = { kind: 'edit', leg: ui.popup ? ui.popup.leg : v.leg, page: ui.popup ? ui.popup.page : undefined, turnId: val, error: null }; ui.typed = ''; ui.cur = []; break;
+        case 'closeEdit': ui.popup = { kind: 'turns', leg: ui.popup.leg, page: ui.popup.page }; ui.typed = ''; ui.cur = []; break;
         case 'editBust':
         case 'editGo': {
           if (opts.lockTurns && v.winner) { ui.popup = { kind: 'turns', leg: ui.popup.leg }; ui.typed = ''; ui.cur = []; break; }
           var change = a === 'editBust' ? { bust: true } : (ui.cur.length ? { darts: ui.cur } : { score: Number(ui.typed) });
           var r = match.editTurn(ui.popup.turnId, change);
-          if (r.ok) { ui.popup = { kind: 'turns', leg: ui.popup.leg }; ui.typed = ''; ui.cur = []; }
+          if (r.ok) { ui.popup = { kind: 'turns', leg: ui.popup.leg, page: ui.popup.page }; ui.typed = ''; ui.cur = []; }
           else ui.popup.error = r.code;
           break;
         }
@@ -659,5 +689,5 @@
     return { refresh: refresh, act: handle, setMatch: function (m) { match = m; ui = { typed: '', cur: [], mult: 1, popup: null, asked: null, choicePick: null, choiceGame: null }; match.setHints && match.setHints(hints); refresh(); } };
   }
 
-  return { esc: esc, fmt: fmt, render: render, mount: mount, fit: fit, isWide: isWide, isCompactWide: isCompactWide, dartName: dartName, QUICK: QUICK, ICON: ICON, other: other };
+  return { esc: esc, fmt: fmt, render: render, mount: mount, fit: fit, isWide: isWide, isCompactWide: isCompactWide, turnsPerPage: turnsPerPage, dartName: dartName, QUICK: QUICK, ICON: ICON, other: other };
 });

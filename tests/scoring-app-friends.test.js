@@ -73,9 +73,28 @@ test('the friend card: nickname, real name and badge, head-to-head, 3DA and MPR 
   assert.ok(txt(bars[0]).includes('61.2') && txt(bars[0]).includes('58.4'), '3DA, both sides');
   assert.ok(txt(bars[1]).includes('2.6') && txt(bars[1]).includes('2.3'), 'MPR, both sides');
   assert.equal(s.host.querySelectorAll('.fx-last span').length, 5);
+  // No screen scrolls (owner 2026-12-19): the full head-to-head opens in a pop-up, not a drawer that grows the card.
+  assert.ok(!s.host.querySelector('.fx-drw'), 'no drawer in the card');
   tap(s.host, '[data-h2h]');
-  assert.ok(s.host.querySelector('.fx-drw').classList.contains('open'));
-  assert.equal(s.host.querySelectorAll('.fx-drw .fx-cr').length, 9, 'drawer: 5 rows for 01, 4 for Cricket');
+  const dlg = s.host.querySelector('.fx-dlg');
+  assert.ok(dlg, 'a pop-up');
+  assert.equal(dlg.querySelectorAll('.fx-cr').length, 9, '5 rows for 01, 4 for Cricket');
+  tap(s.host, '.fx-dlg [data-d="cancel"]');
+  assert.ok(!s.host.querySelector('.fx-dlg'), 'closed');
+});
+
+test('the list pages instead of scrolling: requests and friends, Page 1 of 2, then the next', async () => {
+  const s = setup({ requests: [{ id: 'r1', firstName: 'Sara', lastName: 'Lim' }] });
+  s.ctx.rowsPerPage = 2;
+  await s.open();
+  assert.equal(s.host.querySelectorAll('.fx-rq').length, 1, 'the request first');
+  assert.equal(s.host.querySelectorAll('.fx-row').length, 1, 'then one friend');
+  assert.equal(txt(s.host.querySelector('.fx-pg .n')), 'Page 1 of 2');
+  tap(s.host, '.fx-pg [data-pg="next"]');
+  assert.equal(s.host.querySelectorAll('.fx-rq').length, 0);
+  assert.deepEqual(s.host.querySelectorAll('.fx-row').map((r) => r.getAttribute('data-fid')), ['f2', 'f3']);
+  assert.equal(txt(s.host.querySelector('.fx-pg .n')), 'Page 2 of 2');
+  assert.ok(s.host.querySelector('[data-add]'), 'Add a friend stays on every page');
 });
 
 test('Block sits behind the ••• menu, and asks before sending anything', async () => {

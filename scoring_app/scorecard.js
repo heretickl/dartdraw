@@ -14,12 +14,12 @@
   else root.DDScorecard = factory();
 })(typeof self !== 'undefined' ? self : this, function () {
   var DASH = '–';
-  var mem = { tab: 'card', filter: 'all', period: '30d', pid: null, fview: 'list', fid: null, fq: '' };   // survives a redraw in the other language
+  var mem = { tab: 'card', sub: 'ov', filter: 'all', period: '30d', pid: null, fview: 'list', fid: null, fq: '', mpage: 0, fpage: 0 };   // survives a redraw in the other language
   var seenNotices = {};                                                  // ids already shown (the read mark may still be on its way)
   var resizeHooked = false, onResize = null;                             // the window listener is added once; it calls the open screen's fit
   /* A different player (or a log out / lost session) starts from the defaults, so a shared phone never carries one
      player's filter or already-shown notices to the next. */
-  function resetMem(pid) { mem.tab = 'card'; mem.filter = 'all'; mem.period = '30d'; mem.fview = 'list'; mem.fid = null; mem.fq = ''; mem.pid = pid == null ? null : pid; seenNotices = {}; }
+  function resetMem(pid) { mem.tab = 'card'; mem.sub = 'ov'; mem.mpage = 0; mem.fpage = 0; mem.filter = 'all'; mem.period = '30d'; mem.fview = 'list'; mem.fid = null; mem.fq = ''; mem.pid = pid == null ? null : pid; seenNotices = {}; }
   function g() { return typeof self !== 'undefined' ? self : global; }
   function esc(s) { return g().DDAccount.esc(s); }
   /* Words with {name}-style holes: a hole with no value drops the whole phrase (''), never a literal {n}. */
@@ -44,43 +44,78 @@
 
   /* The eight 01 tiles from a player's 01 numbers (the sums of a period, or one game's). 140+ and 100+ include the
      higher scores, so the three read 180s <= 140+ <= 100+. */
-  function xTiles(x, w) {
+  function xTiles(x, w) { return xItems(x, w).map(function (t) { return tile(t[0], t[1], t[2]); }).join(''); }
+  function cTiles(c, w) { return cItems(c, w).map(function (t) { return tile(t[0], t[1], t[2]); }).join(''); }
+  /* [label, value, small line] for the eight 01 numbers and the eight Cricket numbers. */
+  function xItems(x, w) {
     x = x || {};
     var has = !!x.darts;
     var f9 = x.f9darts ? x.f9points / x.f9darts * 3 : null;
     var co = x.checkoutTurns ? x.checkouts / x.checkoutTurns * 100 : null;
     var n180 = Number(x.n180) || 0, n140 = n180 + (Number(x.n140) || 0), n100 = n140 + (Number(x.n100) || 0);
     return [
-      tile(w.scTFirst9, num(f9, 1)),
-      tile(w.scTCheckouts, pct(co), co === null ? '' : fmt(w.scTOf, { a: x.checkouts || 0, b: x.checkoutTurns })),
-      tile(w.scT180, has ? String(n180) : DASH),
-      tile(w.scT140, has ? String(n140) : DASH),
-      tile(w.scT100, has ? String(n100) : DASH),
-      tile(w.scTHighFin, isNum(x.highFinish) ? String(x.highFinish) : DASH),
-      tile(w.scTBestLeg, isNum(x.bestLegDarts) ? String(x.bestLegDarts) : DASH, isNum(x.bestLegDarts) ? w.scTDarts : ''),
-      tile(w.scTLegsWon, x.legsPlayed ? pct(x.legsWon / x.legsPlayed * 100) : DASH)
-    ].join('');
+      [w.scTFirst9, num(f9, 1)],
+      [w.scTCheckouts, pct(co), co === null ? '' : fmt(w.scTOf, { a: x.checkouts || 0, b: x.checkoutTurns })],
+      [w.scT180, has ? String(n180) : DASH],
+      [w.scT140, has ? String(n140) : DASH],
+      [w.scT100, has ? String(n100) : DASH],
+      [w.scTHighFin, isNum(x.highFinish) ? String(x.highFinish) : DASH],
+      [w.scTBestLeg, isNum(x.bestLegDarts) ? String(x.bestLegDarts) : DASH, isNum(x.bestLegDarts) ? w.scTDarts : ''],
+      [w.scTLegsWon, x.legsPlayed ? pct(x.legsWon / x.legsPlayed * 100) : DASH]
+    ];
   }
-  function cTiles(c, w) {
+  function cItems(c, w) {
     c = c || {};
     var f9 = c.f9darts ? c.f9marks / c.f9darts * 3 : null;
     return [
-      tile(w.scTFirst9Mpr, num(f9, 1)),
-      tile(w.scTBestLeg, isNum(c.bestLegDarts) ? String(c.bestLegDarts) : DASH, isNum(c.bestLegDarts) ? w.scTDarts : ''),
-      tile(w.scT5, count(c, 'rounds5')),
-      tile(w.scT9, count(c, 'rounds9')),
-      tile(w.scTHat, count(c, 'hatTricks'), w.scTHatSub),
-      tile(w.scTWhite, count(c, 'whiteHorses')),
-      tile(w.scTLegsWon, c.legsPlayed ? pct(c.legsWon / c.legsPlayed * 100) : DASH),
-      tile(w.scTBulls, c.legsPlayed ? num(c.bulls / c.legsPlayed, 1) : DASH)
-    ].join('');
+      [w.scTFirst9Mpr, num(f9, 1)],
+      [w.scTBestLeg, isNum(c.bestLegDarts) ? String(c.bestLegDarts) : DASH, isNum(c.bestLegDarts) ? w.scTDarts : ''],
+      [w.scT5, count(c, 'rounds5')],
+      [w.scT9, count(c, 'rounds9')],
+      [w.scTHat, count(c, 'hatTricks'), w.scTHatSub],
+      [w.scTWhite, count(c, 'whiteHorses')],
+      [w.scTLegsWon, c.legsPlayed ? pct(c.legsWon / c.legsPlayed * 100) : DASH],
+      [w.scTBulls, c.legsPlayed ? num(c.bulls / c.legsPlayed, 1) : DASH]
+    ];
   }
-  function statsTiles(stats, w) {
+  /* One match's numbers, both players side by side (a pop-up, owner 2026-12-19): a table per game played. */
+  function statsTable(me, them, names, w) {
+    me = me || {}; them = them || {};
     var out = '';
-    if (stats && stats.x01) out += '<div class="sc-tiles">' + xTiles(stats.x01, w) + '</div>';
-    if (stats && stats.cricket) out += '<div class="sc-tiles">' + cTiles(stats.cricket, w) + '</div>';
+    [['x01', xItems, w.scSub501], ['cricket', cItems, w.scSubCr]].forEach(function (k) {
+      if (!me[k[0]] && !them[k[0]]) return;
+      var a = k[1](me[k[0]], w), b = k[1](them[k[0]], w);
+      out += '<div class="sc-cmp"><div class="hd"><span>' + esc(k[2]) + '</span><span>' + esc(names[0]) + '</span><span>' + esc(names[1]) + '</span></div>'
+        + a.map(function (t, i) { return '<div class="sc-cr"><span>' + esc(t[0]) + '</span><span>' + esc(t[1]) + '</span><span>' + esc(b[i][1]) + '</span></div>'; }).join('') + '</div>';
+    });
     return out;
   }
+
+  /* ---------- pages instead of scrolling (owner 2026-12-19: no screen scrolls) ---------- */
+
+  /* ‹ Page n of m › under a list; nothing when it all fits on one page. */
+  function pagerHtml(page, pages, w, cls) {
+    if (pages < 2) return '';
+    return '<div class="sc-pg' + (cls ? ' ' + cls : '') + '"><button type="button" data-pg="prev" aria-label="' + esc(w.scPrev) + '"' + (page <= 0 ? ' disabled' : '') + '>‹</button>'
+      + '<span class="n">' + esc(fmt(w.scPage, { n: page + 1, m: pages })) + '</span>'
+      + '<button type="button" data-pg="next" aria-label="' + esc(w.scNext) + '"' + (page >= pages - 1 ? ' disabled' : '') + '>›</button></div>';
+  }
+  /* How many rows fit: ctx.rowsPerPage (tests), else measured. draw(per) puts the list on the page with that many rows;
+     the list box (.pl) is given the room left over, and every row in it is the same height. Returns rows per page. */
+  function fitRows(host, count, draw, fixed) {
+    if (fixed) { draw(fixed, true); return fixed; }
+    draw(count);
+    var list = host.querySelector('.pl'), row = list && list.querySelector('.pr');
+    if (!row || !list.getBoundingClientRect) { draw(count, true); return count; }
+    var lh = list.getBoundingClientRect().height, rh = row.getBoundingClientRect().height;
+    if (!(lh > 0) || !(rh > 0) || list.scrollHeight <= list.clientHeight + 1) { draw(count, true); return count; }   // everything fits
+    draw(1);                                                         // with the pager, which takes room too
+    list = host.querySelector(".pl"); lh = list ? list.getBoundingClientRect().height : 0;   // the list drawn just now, not the one it replaced
+    var per = Math.max(1, Math.floor(lh / rh + 0.02));
+    draw(per, true);
+    return per;
+  }
+
 
   /* ---------- notices ---------- */
 
@@ -219,41 +254,46 @@
       if (f.games > 0 && f.headToHead) parts.push((Number(f.headToHead.won) || 0) + '–' + (Number(f.headToHead.lost) || 0));
       return parts.join(' · ');
     }
-    function rowsHtml() {
+    /* No screen scrolls (owner 2026-12-19): the requests and the friends are rows of one list, as many as fit the room,
+       then ‹ Page n of m ›; the search and Add a friend stay put. */
+    function shownFriends() {
       var q = String(mem.fq || '').trim().toLowerCase();
-      var list = D.friends.filter(function (f) {
+      return D.friends.filter(function (f) {
         if (!q) return true;
         return [f.nickname, f.firstName, f.lastName, fullName(f)].some(function (s) { return String(s || '').toLowerCase().indexOf(q) >= 0; });
       });
-      if (!D.friends.length) return '<div class="sc-empty"><h2>' + esc(w.frEmptyTitle) + '</h2><p>' + esc(w.frEmptySub) + '</p></div>';
-      if (!list.length) return '<div class="sc-msg">' + esc(w.frNoMatch) + '</div>';
-      return list.map(function (f) {
-        return '<button type="button" class="fx-row" data-fid="' + esc(f.id) + '">' + iniHtml(f)
-          + '<span class="fx-who"><b>' + esc(shownName(f)) + '</b><span>' + esc(rowSub(f)) + '</span></span>' + badgeHtml(f.badge, w) + '</button>';
-      }).join('');
     }
-    function requestsHtml() {
-      if (!D.requests.length) return '';
-      return '<div class="fx-req"><div class="t">' + esc(D.requests.length === 1 ? w.frReq1 : fmt(w.frReqN, { n: D.requests.length })) + '</div>'
-        + D.requests.map(function (q) {
-          var nm = (String(q.firstName || '') + ' ' + String(q.lastName || '')).trim() || FRIEND_NO;
-          return '<div class="fx-rq" data-rid="' + esc(q.id) + '"><span class="fx-ini w">' + esc(initials(q)) + '</span>'
-            + '<div class="fx-who"><b>' + esc(nm) + '</b><span>' + esc(w.frWants) + '</span></div>'
-            + '<button type="button" class="fx-mini y" data-accept="' + esc(q.id) + '">' + esc(w.frAccept) + '</button>'
-            + '<button type="button" class="fx-mini n" data-decline="' + esc(q.id) + '" aria-label="' + esc(w.frDeclineLbl) + '">✕</button></div>';
-        }).join('') + '</div>';
+    function friendRow(f) {
+      return '<button type="button" class="fx-row pr" data-fid="' + esc(f.id) + '">' + iniHtml(f)
+        + '<span class="fx-who"><b>' + esc(shownName(f)) + '</b><span>' + esc(rowSub(f)) + '</span></span>' + badgeHtml(f.badge, w) + '</button>';
+    }
+    function requestRow(q) {
+      var nm = (String(q.firstName || '') + ' ' + String(q.lastName || '')).trim() || FRIEND_NO;
+      return '<div class="fx-rq pr" data-rid="' + esc(q.id) + '"><span class="fx-ini w">' + esc(initials(q)) + '</span>'
+        + '<div class="fx-who"><b>' + esc(nm) + '</b><span>' + esc(w.frWants) + '</span></div>'
+        + '<button type="button" class="fx-mini y" data-accept="' + esc(q.id) + '">' + esc(w.frAccept) + '</button>'
+        + '<button type="button" class="fx-mini n" data-decline="' + esc(q.id) + '" aria-label="' + esc(w.frDeclineLbl) + '">✕</button></div>';
     }
     function drawList() {
       mem.fview = 'list';
-      view.innerHTML = '<div class="fx-reqs">' + requestsHtml() + '</div>'
-        + '<input type="search" class="fx-search" placeholder="' + esc(w.frSearch) + '" aria-label="' + esc(w.frSearch) + '" value="' + esc(mem.fq || '') + '" autocomplete="off">'
-        + '<div class="fx-list">' + rowsHtml() + '</div>'
-        + '<button type="button" class="fx-addbtn" data-add="1">' + esc(w.frAddBtn) + '</button>';
+      view.innerHTML = '<div class="fx-lv"><input type="search" class="fx-search" placeholder="' + esc(w.frSearch) + '" aria-label="' + esc(w.frSearch) + '" value="' + esc(mem.fq || '') + '" autocomplete="off">'
+        + '<div class="fx-lbody"></div>'
+        + '<button type="button" class="fx-addbtn" data-add="1">' + esc(w.frAddBtn) + '</button></div>';
+      redrawRows();
     }
     function redrawRows() {
-      var l = view.querySelector('.fx-list'), r = view.querySelector('.fx-reqs');
-      if (l) l.innerHTML = rowsHtml();
-      if (r) r.innerHTML = requestsHtml();
+      var body = view.querySelector('.fx-lbody');
+      if (!body) return;
+      var list = shownFriends();
+      var head = D.requests.length ? '<div class="fx-req"><div class="t">' + esc(D.requests.length === 1 ? w.frReq1 : fmt(w.frReqN, { n: D.requests.length })) + '</div></div>' : '';
+      if (!D.friends.length && !D.requests.length) { body.innerHTML = '<div class="sc-empty"><h2>' + esc(w.frEmptyTitle) + '</h2><p>' + esc(w.frEmptySub) + '</p></div>'; return; }
+      var rows = D.requests.map(requestRow).concat(list.map(friendRow));
+      if (!list.length && D.friends.length) rows.push('<div class="sc-msg pr">' + esc(w.frNoMatch) + '</div>');
+      fitRows(body, rows.length, function (per, final) {
+        var pages = Math.max(1, Math.ceil(rows.length / per)), pg = Math.max(0, Math.min(mem.fpage, pages - 1));
+        if (final) mem.fpage = pg;
+        body.innerHTML = head + '<div class="pl fx-list">' + rows.slice(pg * per, pg * per + per).join('') + '</div>' + pagerHtml(pg, pages, w, 'fx-pg');
+      }, ctx.rowsPerPage);
     }
 
     function answer(id, accept) {
@@ -296,8 +336,10 @@
 
     /* ---- one friend's card ---- */
 
+    var full = '';   // the open card's full head-to-head, for its pop-up
     function cmpHtml(f) {
       var c = f.compare;
+      full = '';
       if (!c || !(c.games > 0) || !c.me) return '';
       var one = !c.them;   // no account / not linked yet: only the caller's own figures
       var mx = c.me.x01 || {}, tx = one ? {} : c.them.x01 || {}, mc = c.me.cricket || {}, tc = one ? {} : c.them.cricket || {};
@@ -308,19 +350,19 @@
       var out = '<div class="fx-cmp' + (one ? ' one' : '') + '">' + top + '</div>' + (one ? '<div class="fx-gt none">' + esc(w.frTheirsLater) + '</div>' : '');
       var drawer = '';
       if (mx.legsPlayed || tx.legsPlayed) {
-        drawer += '<div class="fx-sub">' + esc(fmt(w.frX01Hdr, { n: Math.max(Number(mx.legsPlayed) || 0, Number(tx.legsPlayed) || 0) })) + '</div>'
+        drawer += '<div class="fx-grp"><div class="fx-sub">' + esc(fmt(w.frX01Hdr, { n: Math.max(Number(mx.legsPlayed) || 0, Number(tx.legsPlayed) || 0) })) + '</div>'
           + cmpRow(w.frFirst9, mx.first9, tx.first9, d1) + cmpRow(w.frCheckouts, mx.checkoutPct, tx.checkoutPct, dPct)
           + cmpRow(w.frN180, mx.n180, tx.n180, dInt) + cmpRow(w.frHighFin, mx.highFinish, tx.highFinish, dInt)
-          + cmpRow(w.frBestLeg, mx.bestLegDarts, tx.bestLegDarts, dInt, true);
+          + cmpRow(w.frBestLeg, mx.bestLegDarts, tx.bestLegDarts, dInt, true) + '</div>';
       }
       if (mc.legsPlayed || tc.legsPlayed) {
-        drawer += '<div class="fx-sub">' + esc(fmt(w.frCrHdr, { n: Math.max(Number(mc.legsPlayed) || 0, Number(tc.legsPlayed) || 0) })) + '</div>'
+        drawer += '<div class="fx-grp"><div class="fx-sub">' + esc(fmt(w.frCrHdr, { n: Math.max(Number(mc.legsPlayed) || 0, Number(tc.legsPlayed) || 0) })) + '</div>'
           + cmpRow(w.frFirst9Mpr, mc.f9mpr, tc.f9mpr, d1) + cmpRow(w.frRounds5, mc.rounds5, tc.rounds5, dInt)
-          + cmpRow(w.frHat, mc.hatTricks, tc.hatTricks, dInt) + cmpRow(w.frBestLeg, mc.bestLegDarts, tc.bestLegDarts, dInt, true);
+          + cmpRow(w.frHat, mc.hatTricks, tc.hatTricks, dInt) + cmpRow(w.frBestLeg, mc.bestLegDarts, tc.bestLegDarts, dInt, true) + '</div>';
       }
       if (drawer) {
-        out += '<button type="button" class="fx-h2hb" data-h2h="1" aria-expanded="false">' + esc(w.frFull) + ' <span>›</span></button>'
-          + '<div class="fx-drw"><div>' + drawer + '</div></div>';
+        full = drawer;
+        out += '<button type="button" class="fx-h2hb" data-h2h="1">' + esc(w.frFull) + ' <span>›</span></button>';
       }
       return out;
     }
@@ -358,17 +400,18 @@
           return '<span class="' + (g5 && g5.won ? 'w' : 'l') + '" style="animation-delay:' + (0.3 + i * 0.08).toFixed(2) + 's">' + esc(g5 && g5.won ? w.scResW : w.scResL) + '</span>';
         }).join('') + '</div>' : '';
       var real = fullName(f);
-      view.innerHTML = '<div class="fx-card"><button type="button" class="fx-back" data-back="1">← ' + esc(w.frBack) + '</button>'
-        + iniHtml(f, true)
-        + '<h2>' + esc(shownName(f)) + '</h2>'
-        + '<div class="fx-real">' + (String(f.nickname || '').trim() && real ? esc(real) + ' · ' : '') + badgeHtml(f.badge, w) + '</div>'
-        + score + cmp + last + stateHtml(f)
+      view.innerHTML = '<div class="fx-card fit"><div><div class="fx-top"><button type="button" class="fx-back" data-back="1">← ' + esc(w.frBack) + '</button></div>'
+        + '<div class="fx-cols"><div class="fx-c1"><div class="fx-head">' + iniHtml(f, true) + '<div class="fx-hn"><h2>' + esc(shownName(f)) + '</h2>'
+        + '<div class="fx-real">' + (String(f.nickname || '').trim() && real ? esc(real) + ' · ' : '') + badgeHtml(f.badge, w) + '</div></div></div>'
+        + '<div class="fx-mid"><div class="fx-score">' + score + '</div>' + (last ? '<div class="fx-l5">' + last + '</div>' : '') + '</div>' + cmp + '</div><div class="fx-c2">' + stateHtml(f)
         + '<button type="button" class="fx-play" data-play="1">' + esc(fmt(w.frPlay, { name: short })) + '</button>'
         + '<div class="fx-acts"><button type="button" data-nick="1">' + esc(w.frEditNick) + '</button><button type="button" data-remove="1">' + esc(w.frRemove) + '</button>'
         + '<button type="button" data-more="1" aria-expanded="false" aria-label="' + esc(w.frMore) + '">•••</button></div>'
         + '<div class="fx-menu" hidden>' + (f.badge === 'none' ? '<button type="button" data-edit="1">' + esc(w.frEditDetails) + '</button>' : '')
-        + '<button type="button" class="danger" data-block="1">' + esc(w.frBlock) + '</button></div></div>';
+        + '<button type="button" class="danger" data-block="1">' + esc(w.frBlock) + '</button></div></div></div></div></div>';
+      fitCard();
     }
+    function fitCard() { if (A.fitInside) A.fitInside(view.querySelector('.fx-card.fit')); }
 
     /* ---- dialogs ---- */
 
@@ -379,10 +422,11 @@
         return '<div class="fx-fld"><input type="' + (fl.type || 'text') + '" class="fx-in" data-key="' + esc(fl.key) + '" id="fxD' + i + '" placeholder=" " value="' + esc(fl.value || '') + '"'
           + (fl.max ? ' maxlength="' + fl.max + '"' : '') + ' autocomplete="off"><label for="fxD' + i + '">' + esc(fl.label) + '</label></div>';
       }).join('');
-      dlgs.innerHTML = '<div class="fx-ovl"><div class="fx-dlg" role="dialog" aria-modal="true" aria-labelledby="fxDt"><h3 id="fxDt">' + esc(o.title) + '</h3>'
-        + (o.text ? '<p>' + esc(o.text) + '</p>' : '') + fields + '<div class="fx-err" role="alert"></div>'
-        + '<div class="fx-dbtns"><button type="button" data-d="cancel">' + esc(w.frCancel) + '</button>'
-        + '<button type="button" class="' + (o.danger ? 'danger' : 'go') + '" data-d="ok">' + esc(o.ok) + '</button></div></div></div>';
+      dlgs.innerHTML = '<div class="fx-ovl"><div class="fx-dlg' + (o.html ? ' info' : '') + '" role="dialog" aria-modal="true" aria-labelledby="fxDt"><h3 id="fxDt">' + esc(o.title) + '</h3>'
+        + (o.text ? '<p>' + esc(o.text) + '</p>' : '') + (o.html ? '<div class="fx-dbody fit"><div>' + o.html + '</div></div>' : '') + fields + '<div class="fx-err" role="alert"></div>'
+        + '<div class="fx-dbtns"><button type="button" data-d="cancel">' + esc(o.html ? w.scClose : w.frCancel) + '</button>'
+        + (o.html ? '' : '<button type="button" class="' + (o.danger ? 'danger' : 'go') + '" data-d="ok">' + esc(o.ok) + '</button>') + '</div></div></div>';
+      if (o.html && A.fitInside) A.fitInside(dlgs.querySelector('.fx-dbody'));
       dlg = o;
       var first = dlgs.querySelector('input') || dlgs.querySelector('[data-d="ok"]');
       if (first && first.focus && !quiet) { try { first.focus(); } catch (e) { /* no focus here */ } }
@@ -417,11 +461,7 @@
     function onCard(t, f) {
       var el;
       if (t.closest('[data-back]')) { mem.fview = 'list'; mem.fid = null; draw(); return; }
-      if (t.closest('[data-h2h]')) {
-        var b = view.querySelector('[data-h2h]'), dr = view.querySelector('.fx-drw'), open = !dr.classList.contains('open');
-        if (open) { dr.classList.add('open'); b.classList.add('open'); } else { dr.classList.remove('open'); b.classList.remove('open'); }
-        b.setAttribute('aria-expanded', String(open)); return;
-      }
+      if (t.closest('[data-h2h]')) { cmpHtml(f); if (full) openDialog({ title: w.frFull, html: full }); return; }
       if (t.closest('[data-play]')) {
         // Casual setup (app.js #play -> casual.js) takes ctx.playWith once: this friend is Player 2 already.
         ctx.playWith = { friendshipId: f.id, nickname: shownName(f), name: fullName(f), badge: f.badge };
@@ -430,7 +470,7 @@
       if (t.closest('[data-more]')) {
         var m = view.querySelector('.fx-menu'), mb = view.querySelector('[data-more]'), on = m.hasAttribute('hidden');
         if (on) m.removeAttribute('hidden'); else m.setAttribute('hidden', '');
-        mb.setAttribute('aria-expanded', String(on)); return;
+        mb.setAttribute('aria-expanded', String(on)); fitCard(); return;
       }
       if (t.closest('[data-nick]')) {
         openDialog({ title: w.frEditNick, ok: w.frSave, fields: [{ key: 'nick', label: w.frNick, value: f.nickname || '', max: O.NICK_MAX }],
@@ -492,6 +532,11 @@
       if (t.closest('[data-retry]')) { load(); return; }
       if (mem.fview === 'card') { var f = find(mem.fid); if (f) onCard(t, f); return; }
       if (mem.fview === 'add') return;
+      if ((el = t.closest('[data-pg]'))) {
+        if (el.hasAttribute('disabled')) return;
+        mem.fpage += el.getAttribute('data-pg') === 'next' ? 1 : -1;
+        redrawRows(); return;
+      }
       if ((el = t.closest('[data-accept]'))) { answer(el.getAttribute('data-accept'), true); return; }
       if ((el = t.closest('[data-decline]'))) { answer(el.getAttribute('data-decline'), false); return; }
       if (t.closest('[data-add]')) { drawAdd(); return; }
@@ -499,7 +544,7 @@
     });
     box.addEventListener('input', function (ev) {
       var t = ev.target;
-      if (t && t.classList && t.classList.contains('fx-search')) { mem.fq = t.value; redrawRows(); }
+      if (t && t.classList && t.classList.contains('fx-search')) { mem.fq = t.value; mem.fpage = 0; redrawRows(); }
       else if (dlg && t && t.getAttribute && t.getAttribute('data-key') === 'nick') { var c = O.clipNick(t.value); if (c !== t.value) t.value = c; }
     });
     box.addEventListener('keydown', function (ev) {
@@ -518,14 +563,18 @@
     });
   }
 
+  /* The scorecard never scrolls (owner 2026-12-19): the page is the window's height (DDAccount.fitPage). The top part
+     (name, Play, Scorecard | Friends, the filter and the four tabs) stays; one tab at a time fills the rest: Overview
+     (the 3DA and MPR cards, the Tournaments and Casual summaries), 501 and Cricket (the chart and the 8 tiles), Matches
+     (as many rows as fit, then pages; a match's stats open in a pop-up). Wide: the top part is a column on the left. */
   function render(root, ctx) {
     var A = g().DDAccount, w = ctx.words, p = ctx.player || {};
-    var doc = root.ownerDocument;
-    var S = { data: null, g: 'x', token: 0, loaded: false, drawn: false, details: {} };
+    var S = { data: null, token: 0, drawn: false, details: {}, per: 0 };
     var name = (String(p.firstName || '') + ' ' + String(p.lastName || '')).trim();
     var quiet = reduced();
     if (mem.pid !== (p.id == null ? null : p.id)) resetMem(p.id);
     var since = p.createdAt ? sinceWords(p.createdAt, ctx.lang) : '';
+    var SUBS = [['ov', w.scSubOv], ['x', w.scSub501], ['c', w.scSubCr], ['m', w.scSubM]];
 
     function seg(items, cur, key) {
       return items.map(function (it) {
@@ -538,26 +587,28 @@
       }).join('');
     }
 
-    root.innerHTML = '<div class="scp' + (ctx.wide ? ' wide' : '') + '"><div class="sc-bg"></div><div class="sc-wrap">'
+    root.innerHTML = '<div class="scp' + (ctx.wide ? ' wide' : '') + '"><div class="sc-bg"></div><div class="sc-wrap"><div class="sc-side">'
       + '<div class="sc-bar sc-in"><span class="sc-brand">' + esc(w.appName) + '</span><span class="sc-sp"></span>'
       + '<div class="acc-lang" role="group" aria-label="' + esc(w.langGroup) + '">' + langBtns() + '</div>'
       + A.link('#profile', w.profileLink).replace('class="lnk"', 'class="sc-link"')
       + '<button type="button" class="sc-link" data-acc="logout">' + esc(w.logoutLink) + '</button></div>'
       + '<div class="sc-me sc-in" style="animation-delay:.06s"><div class="sc-av"><span>' + esc(initials(p)) + '</span></div>'
-      + '<div><h1>' + esc(name) + '</h1><p>' + esc((p.email || '') + (since ? ' \u00B7 ' + fmt(w.scSince, { date: since }) : '')) + '</p></div></div>'
+      + '<div class="sc-id"><h1>' + esc(name) + '</h1><p>' + esc((p.email || '') + (since ? ' · ' + fmt(w.scSince, { date: since }) : '')) + '</p></div>'
+      + '<a href="#play" class="sc-play" data-go="#play">' + esc(w.scPlay) + '</a></div>'
       + '<div class="sc-tabs sc-in" style="animation-delay:.09s" role="tablist">'
       + '<button type="button" role="tab" data-tab="card">' + esc(w.scTabCard) + '</button>'
       + '<button type="button" role="tab" data-tab="friends">' + esc(w.scTabFriends) + '<i class="fx-dot" hidden></i></button></div>'
-      + '<div id="scCard"><div class="sc-notes" id="scNotes"></div>'
+      + '<div id="scCtl"><div class="sc-notes" id="scNotes"></div>'
       + '<div class="sc-ctl sc-in" style="animation-delay:.12s"><div class="sc-seg" id="scSeg" role="group" aria-label="' + esc(w.scFilterLabel) + '"><span class="thumb"></span>'
       + seg([['all', w.scFilterAll], ['tournament', w.scFilterTour], ['casual', w.scFilterCas]], mem.filter, 'f') + '</div>'
       + '<select class="sc-per" id="scPer" aria-label="' + esc(w.scPeriodLabel) + '">'
       + [['30d', w.scPer30], ['year', w.scPerYear], ['all', w.scPerAll]].map(function (o) {
         return '<option value="' + o[0] + '"' + (mem.period === o[0] ? ' selected' : '') + '>' + esc(o[1]) + '</option>';
       }).join('') + '</select></div>'
-      + '<div id="scData"></div></div>'
-      + '<div id="scFriends" hidden></div>'
-      + '</div><div class="acc-toast" role="status" aria-live="polite"></div></div>';
+      + '<div class="sc-sub sc-in" style="animation-delay:.15s" role="tablist">' + seg(SUBS, mem.sub, 'sub') + '</div></div></div>'
+      + '<div class="sc-main"><div id="scCard" class="sc-pane"><div id="scData"></div></div>'
+      + '<div id="scFriends" class="sc-pane" hidden></div></div>'
+      + '</div><div id="scDlg"></div><div class="acc-toast" role="status" aria-live="polite"></div></div>';
     A.wire(root, ctx);
 
     var $ = function (id) { return root.querySelector('#' + id); };
@@ -566,6 +617,7 @@
     function moveThumb() {
       var b = segEl.querySelector('button.on');
       if (!b || !b.offsetWidth) { segEl.classList.add('nothumb'); return; }
+      segEl.classList.remove('nothumb');
       thumb.style.left = b.offsetLeft + 'px'; thumb.style.width = b.offsetWidth + 'px';
     }
 
@@ -583,9 +635,16 @@
         if (on) b.classList.add('on'); else b.classList.remove('on');
         b.setAttribute('aria-selected', String(on));
       });
-      if (card) { $('scCard').removeAttribute('hidden'); $('scFriends').setAttribute('hidden', ''); }
-      else { $('scCard').setAttribute('hidden', ''); $('scFriends').removeAttribute('hidden'); API.renderFriends($('scFriends'), ctx, { onData: setDot }); }
-      if (card) moveThumb();
+      if (card) { $('scCard').removeAttribute('hidden'); $('scCtl').removeAttribute('hidden'); $('scFriends').setAttribute('hidden', ''); }
+      else { $('scCard').setAttribute('hidden', ''); $('scCtl').setAttribute('hidden', ''); $('scFriends').removeAttribute('hidden'); API.renderFriends($('scFriends'), ctx, { onData: setDot }); }
+      if (card) { moveThumb(); if (S.drawn) drawData(); }
+    }
+    function markSub() {
+      root.querySelectorAll('.sc-sub [data-sub]').forEach(function (b) {
+        var on = b.getAttribute('data-sub') === mem.sub;
+        if (on) b.classList.add('on'); else b.classList.remove('on');
+        b.setAttribute('aria-pressed', String(on));
+      });
     }
 
     /* ---- the numbers part ---- */
@@ -596,28 +655,28 @@
       return '<span class="sc-trend ' + (v >= 0 ? 'up' : 'dn') + '">' + (v >= 0 ? '▲ +' : '▼ ') + Math.abs(v).toFixed(1) + ' ' + esc(word) + '</span>';
     }
 
+    /* The 3DA and MPR cards: a tap opens that game's tab. */
     function headCards(d) {
       var hx = d.headline && d.headline.x01 || {}, hc = d.headline && d.headline.cricket || {};
-      return '<div class="sc-heads sc-in" style="animation-delay:.18s">'
-        + '<button type="button" class="sc-hd x' + (S.g === 'x' ? ' on' : '') + '" data-g="x" aria-pressed="' + (S.g === 'x') + '"><div class="sc-lbl">' + esc(w.scHeadXLabel) + '</div>'
+      return '<div class="sc-heads">'
+        + '<button type="button" class="sc-hd x" data-g="x"><div class="sc-lbl">' + esc(w.scHeadXLabel) + '</div>'
         + '<div class="v" data-to="' + (isNum(hx.avg3) ? hx.avg3 : '') + '">' + esc(num(hx.avg3, 1)) + '</div><div class="g">' + esc(w.scHeadXGame) + '</div>' + trendHtml(hx.trend) + '</button>'
-        + '<button type="button" class="sc-hd c' + (S.g === 'c' ? ' on' : '') + '" data-g="c" aria-pressed="' + (S.g === 'c') + '"><div class="sc-lbl">' + esc(w.scHeadCLabel) + '</div>'
+        + '<button type="button" class="sc-hd c" data-g="c"><div class="sc-lbl">' + esc(w.scHeadCLabel) + '</div>'
         + '<div class="v" data-to="' + (isNum(hc.mpr) ? hc.mpr : '') + '">' + esc(num(hc.mpr, 1)) + '</div><div class="g">' + esc(w.scHeadCGame) + '</div>' + trendHtml(hc.trend) + '</button></div>';
     }
 
-    function chartCard() {
-      return '<div class="sc-card sc-in" style="animation-delay:.24s"><div class="sc-ct"><div class="sc-lbl" id="scChl"></div><div class="sc-rec2" id="scRec"></div></div>'
+    function gamePane() {
+      return '<div class="sc-gp"><div class="sc-ct"><div class="sc-lbl" id="scChl"></div><div class="sc-rec2" id="scRec"></div></div>'
         + '<div class="sc-chart" id="scChart"></div>'
         + '<div class="sc-key"><span><i style="background:#ffc61a"></i>' + esc(w.scKeyTour) + '</span><span><i style="background:#22b4ff"></i>' + esc(w.scKeyCas) + '</span></div>'
-        + '<button type="button" class="sc-more" id="scMore" aria-expanded="false"><span id="scMoreL"></span>' + CHEVRON + '</button>'
-        + '<div class="sc-drawer" id="scDrawer"><div><div class="sc-tiles" id="scTiles"></div></div></div></div>';
+        + '<div class="sc-tiles" id="scTiles"></div></div>';
     }
 
     function kindCards(d) {
       var t = d.summary && d.summary.tournament || {}, c = d.summary && d.summary.casual || {};
       var out = '';
       if (mem.filter !== 'casual') {
-        out += '<div class="sc-kind t sc-in" style="animation-delay:.3s"><h3>' + esc(w.scTourTitle) + '</h3>'
+        out += '<div class="sc-kind t"><h3>' + esc(w.scTourTitle) + '</h3>'
           + kv(w.scTourEvents, isNum(t.events) ? String(t.events) : DASH) + kv(w.scTourTitles, isNum(t.titles) ? String(t.titles) : DASH)
           + kv(w.scTourBest, typeof t.bestFinish === 'string' && t.bestFinish ? t.bestFinish : DASH)
           + kv(w.scTourLatest, typeof t.latest === 'string' && t.latest ? t.latest : DASH) + '</div>';
@@ -625,34 +684,41 @@
       if (mem.filter !== 'tournament') {
         var fav = c.favouriteGame ? gameWord(c.favouriteGame, w) : DASH;
         var mp = c.mostPlayedWith && c.mostPlayedWith.name ? (fmt(c.mostPlayedWith.games === 1 ? w.scWithGames1 : w.scWithGames, { name: c.mostPlayedWith.name, n: c.mostPlayedWith.games }) || String(c.mostPlayedWith.name)) : DASH;
-        out += '<div class="sc-kind c sc-in" style="animation-delay:.36s"><h3>' + esc(w.scCasTitle) + '</h3>'
+        out += '<div class="sc-kind c"><h3>' + esc(w.scCasTitle) + '</h3>'
           + kv(w.scCasPlayed, isNum(c.played) ? String(c.played) : DASH) + kv(w.scCasWon, pct(c.wonPct)) + kv(w.scCasFav, fav) + kv(w.scCasWith, mp) + '</div>';
       }
       return '<div class="sc-two' + (mem.filter === 'all' ? '' : ' one') + '">' + out + '</div>';
     }
     function kv(k, v) { return '<div class="sc-kv"><span>' + esc(k) + '</span><b>' + esc(v) + '</b></div>'; }
 
-    function recentCard(d) {
-      var rows = (Array.isArray(d.recent) ? d.recent : []).filter(function (r) { return r && typeof r.id === 'string'; });
-      if (!rows.length) return '';
-      return '<div class="sc-card sc-recent sc-in" style="animation-delay:.42s"><h2>' + esc(w.scRecentTitle) + '</h2><div class="sc-hint">' + esc(w.scRecentHint) + '</div><div id="scRecent">'
-        + rows.map(function (r) {
-          var h = r.headline || {}, tag = r.kind === 'tournament' ? 't' : 'c';
-          // 01 shows 3DA, Cricket MPR, Choice both
-          var lab = (isNum(h.avg3) ? '<small>' + esc(fmt(w.scHeadlineX, { v: h.avg3.toFixed(1) })) + '</small>' : '')
-            + (isNum(h.mpr) ? '<small class="k">' + esc(fmt(w.scHeadlineC, { v: h.mpr.toFixed(1) })) + '</small>' : '');
-          var opp = r.opponent && r.opponent.name ? String(r.opponent.name) : '';
-          var meta = gameWord(r.game, w) + (isNum(r.bestOf) ? ' · ' + fmt(w.scBestOf, { n: r.bestOf }) : '') + (r.playedAt ? ' · ' + A.dateWords(r.playedAt, ctx.lang) : '');
-          return '<div class="sc-m" data-id="' + esc(r.id) + '"><button type="button" class="sc-row" aria-expanded="false">'
-            + '<div class="sc-res ' + (r.won ? 'w' : 'l') + '">' + esc(r.won ? w.scResW : w.scResL) + '</div>'
-            + '<div style="min-width:0"><div class="who">' + esc(fmt(w.scVs, { name: opp })) + '</div><div class="what"><span class="sc-tag ' + tag + '">' + esc(tag === 't' ? w.scTagTour : w.scTagCas) + '</span>' + esc(meta) + '</div></div>'
-            + '<div class="scr">' + esc(r.score == null ? '' : r.score) + lab + '</div></button>'
-            + '<div class="sc-drawer"><div><div class="pad"></div></div></div></div>';
-        }).join('') + '</div></div>';
+    function recentRows(d) { return (Array.isArray(d.recent) ? d.recent : []).filter(function (r) { return r && typeof r.id === 'string'; }); }
+    function rowHtml(r) {
+      var h = r.headline || {}, tag = r.kind === 'tournament' ? 't' : 'c';
+      // 01 shows 3DA, Cricket MPR, Choice both
+      var lab = (isNum(h.avg3) ? '<small>' + esc(fmt(w.scHeadlineX, { v: h.avg3.toFixed(1) })) + '</small>' : '')
+        + (isNum(h.mpr) ? '<small class="k">' + esc(fmt(w.scHeadlineC, { v: h.mpr.toFixed(1) })) + '</small>' : '');
+      var opp = r.opponent && r.opponent.name ? String(r.opponent.name) : '';
+      var meta = gameWord(r.game, w) + (isNum(r.bestOf) ? ' · ' + fmt(w.scBestOf, { n: r.bestOf }) : '') + (r.playedAt ? ' · ' + A.dateWords(r.playedAt, ctx.lang) : '');
+      return '<div class="sc-m pr" data-id="' + esc(r.id) + '"><button type="button" class="sc-row">'
+        + '<div class="sc-res ' + (r.won ? 'w' : 'l') + '">' + esc(r.won ? w.scResW : w.scResL) + '</div>'
+        + '<div style="min-width:0"><div class="who">' + esc(fmt(w.scVs, { name: opp })) + '</div><div class="what"><span class="sc-tag ' + tag + '">' + esc(tag === 't' ? w.scTagTour : w.scTagCas) + '</span>' + esc(meta) + '</div></div>'
+        + '<div class="scr">' + esc(r.score == null ? '' : r.score) + lab + '</div></button></div>';
+    }
+    /* Matches: as many rows as fit the room, then ‹ Page n of m ›. */
+    function drawMatches(host, d) {
+      var rows = recentRows(d);
+      if (!rows.length) { host.innerHTML = '<div class="sc-empty"><h2>' + esc(w.scEmptyTitle) + '</h2></div>'; return; }
+      S.per = fitRows(host, rows.length, function (per, final) {
+        var pages = Math.max(1, Math.ceil(rows.length / per)), pg = Math.max(0, Math.min(mem.mpage, pages - 1));
+        if (final) mem.mpage = pg;
+        host.innerHTML = '<div class="sc-mt"><h2>' + esc(w.scRecentTitle) + '</h2><div class="sc-hint">' + esc(w.scRecentHint) + '</div>'
+          + '<div class="pl" id="scRecent">' + rows.slice(pg * per, pg * per + per).map(rowHtml).join('') + '</div>'
+          + pagerHtml(pg, pages, w) + '</div>';
+      }, ctx.rowsPerPage);
     }
 
     function ctaBlock() {
-      return '<a href="#play" class="sc-cta sc-in" style="animation-delay:.5s" data-go="#play">' + esc(w.playCasualBtn) + '</a><p class="sc-note">' + esc(w.scNote) + '</p>';
+      return '<a href="#play" class="sc-cta" data-go="#play">' + esc(w.playCasualBtn) + '</a><p class="sc-note">' + esc(w.scNote) + '</p>';
     }
 
     function isEmpty(d) {
@@ -661,22 +727,21 @@
         && !(d.summary && d.summary.tournament && d.summary.tournament.events);
     }
 
-    function drawData() {
+    function drawData(fresh) {
       var d = S.data, host = $('scData');
       if (!d) return;
-      var empty = isEmpty(d);
-      var html;
-      if (empty) {
+      markSub();
+      host.className = 'sc-in sub-' + mem.sub;
+      if (mem.sub === 'm') drawMatches(host, d);
+      else if (mem.sub === 'x' || mem.sub === 'c') { host.innerHTML = gamePane(); drawChart(fresh !== false); }
+      else if (isEmpty(d)) {
         var tour = mem.filter === 'tournament';
-        html = headCards(d) + '<div class="sc-empty sc-in" style="animation-delay:.24s"><h2>' + esc(tour ? w.scTourEmpty : w.scEmptyTitle) + '</h2>'
-          + (tour ? '' : '<p>' + esc(w.scEmptySub) + '</p>') + '</div>' + ctaBlock();
-        host.innerHTML = html;
-      } else {
-        host.innerHTML = '<div class="sc-grid"><div>' + headCards(d) + chartCard() + '</div><div>' + kindCards(d) + recentCard(d) + ctaBlock() + '</div></div>';
-        drawChart(true);
-      }
+        host.innerHTML = '<div class="sc-ov fit"><div>' + headCards(d) + '<div class="sc-empty"><h2>' + esc(tour ? w.scTourEmpty : w.scEmptyTitle) + '</h2>'
+          + (tour ? '' : '<p>' + esc(w.scEmptySub) + '</p>') + '</div>' + ctaBlock() + '</div></div>';
+      } else host.innerHTML = '<div class="sc-ov fit"><div>' + headCards(d) + kindCards(d) + '</div></div>';
       S.drawn = true;
-      animateNumbers(host);
+      if (A.fitInside) A.fitInside(host.querySelector('.fit'));
+      if (fresh !== false) animateNumbers(host);
     }
 
     function animateNumbers(host) {
@@ -695,18 +760,18 @@
       });
     }
 
-    /* The chart, the label over it and the drawer's tiles for the card that is on. animate: draw the line in. */
+    /* The chart, the label over it and the tiles under it, for the 501 or Cricket tab. animate: draw the line in.
+       The chart takes the room the tab leaves. */
     function drawChart(animate) {
-      var d = S.data, x = S.g === 'x';
+      var d = S.data, x = mem.sub === 'x';
       if (!d || !$('scChart')) return;
       var pts = d.chart && Array.isArray(d.chart[x ? 'x01' : 'cricket']) ? d.chart[x ? 'x01' : 'cricket'].filter(function (q) { return q && isNum(q.value); }) : [];
       $('scChl').textContent = x ? w.scChartX : w.scChartC;
       $('scRec').textContent = pts.length ? (pts.length === 1 ? w.scGames1 : fmt(w.scGamesN, { n: pts.length })) : '';
-      $('scMoreL').textContent = x ? w.scMoreX : w.scMoreC;
       $('scTiles').innerHTML = x ? xTiles(d.breakdown && d.breakdown.x01, w) : cTiles(d.breakdown && d.breakdown.cricket, w);
       var host = $('scChart'), col = x ? '#ffc61a' : '#22b4ff';
       if (!pts.length) { host.innerHTML = '<div class="none">' + esc(w.scNoChart) + '</div>'; return; }
-      var W = host.clientWidth || 600, H = 140, P = 14, n = pts.length;
+      var W = host.clientWidth || 600, H = Math.max(60, host.clientHeight || 140), P = 14, n = pts.length;
       var lo = Math.min.apply(null, pts.map(function (q) { return q.value; })), hi = Math.max.apply(null, pts.map(function (q) { return q.value; }));
       if (hi - lo < 0.5) { lo -= 0.5; hi += 0.5; } else { var pad = (hi - lo) * 0.12; lo -= pad; hi += pad; }
       var xy = pts.map(function (q, i) {
@@ -714,7 +779,7 @@
       });
       var path = xy.map(function (q, i) { return (i ? 'L' : 'M') + q[0].toFixed(1) + ' ' + q[1].toFixed(1); }).join('');
       var anim = animate && !quiet;
-      host.innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(x ? w.scChartX : w.scChartC) + '"><path class="ln" d="' + path + '" stroke="' + col + '"/>'
+      host.innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" height="' + H + '" role="img" aria-label="' + esc(x ? w.scChartX : w.scChartC) + '"><path class="ln" d="' + path + '" stroke="' + col + '"/>'
         + xy.map(function (q, i) {
           var fill = q[2].kind === 'tournament' ? '#ffc61a' : '#22b4ff';
           var tip = q[2].value.toFixed(1) + (q[2].at ? ' · ' + A.dateWords(q[2].at, ctx.lang) : '');
@@ -735,17 +800,19 @@
 
     /* ---- notices ---- */
 
+    /* The newest unread notice, as one line over the tabs (a strip of several would push the tab off the screen). */
     function showNotices(list) {
       var fresh = (Array.isArray(list) ? list : []).filter(function (n) { return n && typeof n.id === 'string' && !seenNotices[n.id]; });
       if (!fresh.length) return;
       var ids = fresh.map(function (n) { return n.id; });
       ids.forEach(function (id) { seenNotices[id] = true; });
-      var shown = fresh.map(function (n) { return { id: n.id, text: noticeText(n, w) }; }).filter(function (n) { return n.text; });
+      var shown = fresh.map(function (n) { return { id: n.id, text: noticeText(n, w) }; }).filter(function (n) { return n.text; }).slice(0, 1);
       $('scNotes').innerHTML = shown.map(function (n) {
         return '<div class="sc-notice sc-in" role="status"><span>' + esc(n.text) + '</span><button type="button" data-dismiss="1">' + esc(w.scNoticeClose) + '</button></div>';
       }).join('');
       // Marked read as soon as they are on screen: unknown kinds too, so they do not come back every time.
       ctx.api('/api/games/notices-read', { method: 'POST', body: { ids: ids } });
+      if (mem.sub === 'm' || mem.sub === 'x' || mem.sub === 'c') drawData(false);   // less room now
     }
 
     /* ---- loading ---- */
@@ -763,9 +830,42 @@
           host.innerHTML = '<div class="sc-empty sc-fail"><p>' + esc(r.status === 0 ? w.scOffline : w.scLoadFailed) + '</p><button type="button" data-retry="1">' + esc(w.scRetry) + '</button></div>';
           return;
         }
-        S.data = r.body; S.details = {};
+        S.data = r.body; S.details = {}; mem.mpage = 0;
         drawData();
         showNotices(r.body.notices);
+      });
+    }
+
+    /* ---- a match's stats, in a pop-up ---- */
+
+    function closeMatch() { S.open = null; $('scDlg').innerHTML = ''; }
+    function openMatch(id) {
+      var r = recentRows(S.data || {}).filter(function (x) { return x.id === id; })[0];
+      if (!r) return;
+      S.open = id;
+      var opp = r.opponent && r.opponent.name ? String(r.opponent.name) : '';
+      var meta = gameWord(r.game, w) + (isNum(r.bestOf) ? ' · ' + fmt(w.scBestOf, { n: r.bestOf }) : '') + (r.score != null ? ' · ' + r.score : '');
+      $('scDlg').innerHTML = '<div class="sc-ovl"><div class="sc-dlg" role="dialog" aria-modal="true"><h3>' + esc(fmt(w.scVs, { name: opp })) + '</h3><p class="meta">' + esc(meta) + '</p>'
+        + '<div class="sc-dbody fit"><div class="sc-cmps"></div></div><button type="button" class="sc-close" data-close="1">' + esc(w.scClose) + '</button></div></div>';
+      var body = $('scDlg').querySelector('.sc-cmps');
+      function fill() {
+        var gm = S.details[id];
+        if (!gm || typeof gm !== 'object') return;
+        var me = gm.me && gm.me.stats, th = gm.opponent && gm.opponent.stats;
+        var t = statsTable(me, th, [gm.me && gm.me.name ? gm.me.name : w.scYou, gm.opponent && gm.opponent.name ? gm.opponent.name : opp], w);
+        body.innerHTML = t || '<div class="sc-msg">' + esc(w.scNoStats) + '</div>';
+        if (A.fitInside) A.fitInside($('scDlg').querySelector('.fit'));
+      }
+      if (S.details[id] && typeof S.details[id] === 'object') { fill(); return; }
+      if (S.details[id] === 'loading') { body.innerHTML = '<div class="sc-msg">' + esc(w.scDetailLoading) + '</div>'; return; }
+      S.details[id] = 'loading';
+      body.innerHTML = '<div class="sc-msg">' + esc(w.scDetailLoading) + '</div>';
+      ctx.api('/api/games/one?id=' + encodeURIComponent(id)).then(function (res) {
+        if (res.status === 401) { resetMem(null); ctx.setPlayer(null); ctx.go(''); return; }
+        var gm = res.ok && res.body && res.body.game;
+        if (!gm) { S.details[id] = null; body.innerHTML = '<div class="sc-msg">' + esc(w.scDetailFailed) + '</div>'; return; }
+        S.details[id] = gm;
+        if (S.open === id) fill();
       });
     }
 
@@ -775,8 +875,13 @@
       var t = ev.target && ev.target.closest ? ev.target : null;
       if (!t) return;
       var el;
+      if (t.closest('#scDlg')) {
+        if (t.closest('[data-close]') || (t.classList && t.classList.contains('sc-ovl'))) closeMatch();
+        return;
+      }
       if (t.closest('[data-acc="logout"]')) resetMem(null);   // account.js does the log out itself
       if ((el = t.closest('[data-tab]'))) { mem.tab = el.getAttribute('data-tab') === 'friends' ? 'friends' : 'card'; showTab(); return; }
+      if ((el = t.closest('[data-sub]'))) { mem.sub = el.getAttribute('data-sub'); mem.mpage = 0; drawData(); return; }
       if ((el = t.closest('[data-f]'))) {
         var f = el.getAttribute('data-f');
         if (f === mem.filter) return;
@@ -786,50 +891,28 @@
         });
         moveThumb(); load(); return;
       }
-      if ((el = t.closest('[data-g]'))) {
-        S.g = el.getAttribute('data-g') === 'c' ? 'c' : 'x';
-        root.querySelectorAll('.sc-hd').forEach(function (b) {
-          var on = b === el; if (on) b.classList.add('on'); else b.classList.remove('on'); b.setAttribute('aria-pressed', String(on));
-        });
-        drawChart(true); return;
+      if ((el = t.closest('[data-g]'))) { mem.sub = el.getAttribute('data-g') === 'c' ? 'c' : 'x'; drawData(); return; }
+      if ((el = t.closest('#scCard [data-pg]'))) {
+        if (el.hasAttribute('disabled')) return;
+        mem.mpage += el.getAttribute('data-pg') === 'next' ? 1 : -1;
+        drawData(false); return;
       }
-      if (t.closest('#scMore')) {
-        var more = $('scMore'), open = !more.classList.contains('open');
-        if (open) { more.classList.add('open'); $('scDrawer').classList.add('open'); } else { more.classList.remove('open'); $('scDrawer').classList.remove('open'); }
-        more.setAttribute('aria-expanded', String(open)); return;
+      if ((el = t.closest('[data-dismiss]'))) {
+        var box = el.closest('.sc-notice'); if (box && box.parentNode) box.parentNode.removeChild(box);
+        if (mem.sub !== 'ov') drawData(false);   // more room again
+        return;
       }
-      if ((el = t.closest('[data-dismiss]'))) { var box = el.closest('.sc-notice'); if (box && box.parentNode) box.parentNode.removeChild(box); return; }
       if (t.closest('[data-retry]')) { load(); return; }
-      if ((el = t.closest('.sc-row'))) { toggleMatch(el.parentNode); }
+      if ((el = t.closest('.sc-row'))) { openMatch(el.parentNode.getAttribute('data-id')); }
     });
     $('scPer').addEventListener('change', function () {
       var v = $('scPer').value;
       mem.period = v === 'year' || v === 'all' ? v : '30d';
       load();
     });
-    onResize = moveThumb;
+    // A new window size (turning the phone): the slider, and the tab redrawn for the room it now has.
+    onResize = function () { moveThumb(); if (mem.tab !== 'friends' && S.drawn) drawData(false); };
     if (!resizeHooked && typeof g().addEventListener === 'function') { resizeHooked = true; g().addEventListener('resize', function () { if (onResize) onResize(); }); }
-
-    /* A recent match opens to its stats: both players' where the server allows (games/one), fetched once per match. */
-    function toggleMatch(m) {
-      var row = m.querySelector('.sc-row'), dr = m.querySelector('.sc-drawer'), pad = m.querySelector('.pad'), id = m.getAttribute('data-id');
-      var open = !dr.classList.contains('open');
-      if (open) dr.classList.add('open'); else dr.classList.remove('open');
-      row.setAttribute('aria-expanded', String(open));
-      if (!open || S.details[id] === 'done' || S.details[id] === 'loading') return;
-      S.details[id] = 'loading';
-      pad.innerHTML = '<div class="sc-msg">' + esc(w.scDetailLoading) + '</div>';
-      ctx.api('/api/games/one?id=' + encodeURIComponent(id)).then(function (r) {
-        if (r.status === 401) { resetMem(null); ctx.setPlayer(null); ctx.go(''); return; }
-        var gm = r.ok && r.body && r.body.game;
-        if (!gm) { S.details[id] = null; pad.innerHTML = '<div class="sc-msg">' + esc(w.scDetailFailed) + '</div>'; return; }
-        S.details[id] = 'done';
-        var out = '<div class="sc-who">' + esc(gm.me && gm.me.name ? gm.me.name : w.scYou) + '</div>' + (statsTiles(gm.me && gm.me.stats, w) || '<div class="sc-msg">' + esc(w.scNoStats) + '</div>');
-        var on = gm.opponent && gm.opponent.name ? gm.opponent.name : '';
-        out += '<div class="sc-who">' + esc(on) + '</div>' + (gm.opponent && gm.opponent.stats ? statsTiles(gm.opponent.stats, w) : '<div class="sc-msg">' + esc(w.scNoOppStats) + '</div>');
-        pad.innerHTML = out;
-      });
-    }
 
     showTab();
     moveThumb();
@@ -838,7 +921,7 @@
     return { reload: load };
   }
 
-  var API = { render: render, renderFriends: renderFriends, peekRequests: peekRequests, noticeText: noticeText, xTiles: xTiles, cTiles: cTiles };
+  var API = { render: render, renderFriends: renderFriends, peekRequests: peekRequests, noticeText: noticeText, xTiles: xTiles, cTiles: cTiles, pagerHtml: pagerHtml, fitRows: fitRows };
   /* app.js calls this to draw the logged-in home. */
   API.renderScorecard = render;
   return API;
