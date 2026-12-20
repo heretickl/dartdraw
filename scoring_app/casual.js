@@ -262,15 +262,46 @@
       showTip('setup');
     }
     function zoom() { Screens().fit(root.firstChild); }
+    /* The shareable match card (share-card.js): made as soon as the match is over, so the Share tap opens the phone's
+       Share menu at once (some phones refuse a share that starts after a wait). */
+    function Share() { return g().DDShare || null; }
+    var card = null;
+    function cardData() { return Share().cardData(match, { now: new Date(), picks: { game: data.picks.game, bestOf: data.picks.bestOf } }); }
+    function prepCard() {
+      var sh = Share();
+      if (!sh || !match || !match.view().winner) { card = null; return; }
+      var n = match.events().length;
+      if (card && card.n === n) return;
+      var c = card = { n: n, blob: null };
+      sh.make({ doc: doc, data: cardData(), w: w }).then(function (b) { c.blob = b; }, function () { /* made again on the tap */ });
+    }
+    function toast(text) {
+      if (!doc || !doc.body) return;
+      var old = doc.querySelector('.dd-toast'); if (old && old.parentNode) old.parentNode.removeChild(old);
+      var el = doc.createElement('div'); el.className = 'dd-toast'; el.setAttribute('role', 'status'); el.textContent = text;
+      doc.body.appendChild(el);
+      var t = setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 2600);
+      if (t && t.unref) t.unref();
+    }
+    var sharing = false;   // a quick double tap shares once
+    function shareCard() {
+      var sh = Share(); if (sharing || !sh || !match || !match.view().winner) return;
+      var ready = card && card.n === match.events().length ? card.blob : null;
+      sharing = true;
+      sh.share({ doc: doc, win: helpWin, data: cardData(), w: w, blob: ready }).then(function (r) {
+        sharing = false;
+        if (r === 'saved') toast(w.shareSaved);
+      }, function () { sharing = false; });
+    }
     function showGame() {
       hideTip();
       match = matchFrom(data, prefs.hints);
       root.innerHTML = '<div class="cg"></div>';
       mopts = {
         words: w, header: headerFor(data.picks, w), pill: null, mode: prefs.mode, hints: prefs.hints,
-        summaryButtons: [{ label: w.newGame, act: 'newGame' }, { label: w.rematch, act: 'rematch', main: true }],
+        summaryButtons: [{ label: w.newGame, act: 'newGame' }].concat(Share() ? [{ label: w.share, act: 'share' }] : [], [{ label: w.rematch, act: 'rematch', main: true }]),
         gearButtons: [{ label: w.endGame, act: 'endGame', confirm: { title: w.endTitle, text: w.endText, yes: w.endYes } }],
-        onChange: function (m) { data.events = m.events(); keep(); if (!data.save) over(); },
+        onChange: function (m) { data.events = m.events(); keep(); prepCard(); if (!data.save) over(); },
         onPrefs: function (p) { prefs = { mode: p.mode, hints: p.hints }; try { storage.setItem(PREFS, JSON.stringify(prefs)); } catch (e) { /* play on */ } },
         onAction: action
       };
@@ -286,6 +317,7 @@
       }
       if (player) { mopts.savedLine = savedLine(data.save, data.opp, w); mopts.lockTurns = locked(); }
       screen = Screens().mount(root.firstChild, match, mopts);
+      card = null; prepCard();
       // Reopened at the result: a game not sent yet, or still waiting, is sent now (the server stores an id once).
       if (!data.save || data.save === 'queued' || data.save === 'relogin') over();
     }
@@ -299,6 +331,8 @@
       } else if (a === 'newGame' || a === 'endGame') {
         // Ending early (or a new game from the result) sends nothing more: only a finished match is ever saved.
         data.screen = 'setup'; data.events = null; fresh(null); keep(); showSetup();
+      } else if (a === 'share') {
+        shareCard();
       } else if (a === 'rematch') {
         data.screen = 'game'; data.events = []; fresh(newId()); keep(); showGame();
       } else if (a === 'relogin' && opts.onRelogin) {

@@ -460,14 +460,15 @@
     var btns = (o.summaryButtons || []).map(function (b) {
       return '<button class="' + (b.main ? 'red main' : 'dk') + '"' + act(b.act) + '>' + esc(b.label) + '</button>';
     }).join('');
+    var n3 = (o.summaryButtons || []).length === 3 ? ' n3' : '';
     var top = '<div class="top">' + card(win, 'win', w.winner)
       + '<div class="legs lbox"><span class="lb">' + esc(w.legs) + '</span><span class="ls side-' + win + '">' + v.legsWon[win] + '-' + v.legsWon[run] + '</span></div>'
       + card(run, 'run', w.runnerUp) + '</div>';
     var table = '<div class="panel ltab"><h3>' + esc(w.legs) + '</h3><div class="lhd"><span>' + esc(w.legCol) + '</span><span>' + esc(w.wonByCol) + '</span><span>' + esc(w.gameCol)
       + '</span><span>' + esc(w.finishCol) + '</span><span>' + esc(w.dartsCol) + '</span></div>' + rows + '</div>';
     // A wide window: the result, the saved line and the buttons left, the legs table right (owner 2026-12-19).
-    if (o.wide) return '<div class="wl"><section class="sum">' + top + saved + '<div class="btns">' + btns + '</div></section></div><div class="wr">' + table + '</div>';
-    return '<section class="sum">' + top + table + saved + '<div class="btns">' + btns + '</div></section>';
+    if (o.wide) return '<div class="wl"><section class="sum">' + top + saved + '<div class="btns' + n3 + '">' + btns + '</div></section></div><div class="wr">' + table + '</div>';
+    return '<section class="sum">' + top + table + saved + '<div class="btns' + n3 + '">' + btns + '</div></section>';
   }
 
   /* ---------- the whole screen ---------- */

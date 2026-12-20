@@ -164,6 +164,24 @@ var DD_CASUAL_MS = {
   nth3: 'ke-3',
   bullName: 'Bull',
 
+  /* the shareable match card (share-card.js) */
+  share: 'KONGSI',
+  shareText: '{w} menewaskan {l} {s} dalam {game} · DartDraw',
+  shareSaved: 'Gambar dimuat turun',
+  shareHold: 'Tekan dan tahan gambar untuk menyimpannya',
+  shareClose: 'Tutup',
+  cardAvg: 'Purata',
+  cardF9: '9 pertama',
+  card180: '180',
+  cardHiOut: 'Checkout tertinggi',
+  cardBestLeg: 'Leg terbaik (dart)',
+  cardMpr: 'MPR',
+  cardMarks: 'Tanda',
+  cardFooter: 'Skor oleh DartDraw',
+  cardOut: '{score} keluar',
+  cardBull: 'Bull, dart {nth}',
+  cardNumber: '{number}, dart {nth}',
+
   /* player accounts: the login and account screens (account.js) and the logged-in home (app.js) */
   accTag: 'SKOR',
   lang: 'ms',

@@ -448,3 +448,6 @@
 /* match over: the MATCH OVER pill and the ? share the right side */
 .dds.sumv:not(.wide) .dds-hd.hq{grid-template-columns:110px minmax(0,1fr) 250px}
 .dds.wide.sumv>.dds-hd.hq{grid-template-columns:120px minmax(0,1fr) 270px}
+.dds .sum .btns.n3{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.25fr)}
+.dds .sum .btns.n3 button{font-size:28px;white-space:normal;line-height:1.02;padding:0 8px}
+.dds .sum .btns.n3 .main{font-size:32px}

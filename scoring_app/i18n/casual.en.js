@@ -163,6 +163,24 @@ var DD_CASUAL_EN = {
   nth3: '3rd',
   bullName: 'Bull',
 
+  /* the shareable match card (share-card.js) */
+  share: 'SHARE',
+  shareText: '{w} beat {l} {s} at {game} · DartDraw',
+  shareSaved: 'Picture downloaded',
+  shareHold: 'Press and hold the picture to save it',
+  shareClose: 'Close',
+  cardAvg: 'Average',
+  cardF9: 'First 9',
+  card180: '180s',
+  cardHiOut: 'High checkout',
+  cardBestLeg: 'Best leg (darts)',
+  cardMpr: 'MPR',
+  cardMarks: 'Marks',
+  cardFooter: 'Scored with DartDraw',
+  cardOut: '{score} out',
+  cardBull: 'Bull, {nth} dart',
+  cardNumber: '{number}, {nth} dart',
+
   /* player accounts: the login and account screens (account.js) and the logged-in home (app.js) */
   accTag: 'SCORING',
   lang: 'en',
