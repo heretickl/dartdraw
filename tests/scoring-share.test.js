@@ -317,3 +317,37 @@ test('review I-1: the three match-over buttons may wrap onto two lines, never cu
   assert.ok(rule && !/ellipsis|nowrap/.test(rule), rule);
   assert.match(rule, /white-space:normal/);
 });
+
+// ---- turn limit (docs/superpowers/specs/2026-12-20-turn-limit-design.md) ----
+// best of 1 with a 10-turn limit: ten turns each, Josh left on aLeft, Krystle on bLeft
+function limited(aLeft, bLeft, after) {
+  const m = make('501', 1, { f: { turnLimit: 10 } });
+  m.bull('a');
+  for (let i = 0; i < 10; i++) { m.total(i === 9 ? 96 - aLeft : 45); m.total(i === 9 ? 96 - bLeft : 45); }
+  if (after) after(m);
+  return Share.cardData(m, { now: NOW, picks: { game: '501', bestOf: 1, turnLimit: 10 } });
+}
+
+test('card shows Turn limit · 40 left for a 501 leg won on the limit', () => {
+  const d = limited(40, 72);
+  assert.equal(d.legs[0].finish.endedBy, 'limit');
+  assert.equal(d.legs[0].finish.left, 40);
+  assert.ok(Share.lines(d, EN).some((x) => x.includes('Josh · Turn limit · 40 left')));
+  assert.ok(Share.lines(d, MS).some((x) => x.includes('Had giliran · baki 40')));
+});
+
+test('card shows Bull throw for a tie-bull leg', () => {
+  const d = limited(2, 2, (m) => { m.bust(); m.bust(); m.tieBull('b'); });
+  assert.equal(d.legs[0].finish.endedBy, 'bull');
+  assert.ok(Share.lines(d, EN).some((x) => x.includes('Krystle · Bull throw')));
+});
+
+test('limit legs do not count for best leg or high checkout', () => {
+  const d = limited(40, 72);
+  assert.equal(d.h2h.a.bestLeg, null);
+  assert.equal(d.h2h.a.hiOut, null);
+});
+
+test('card game line says the turn limit', () => {
+  assert.ok(Share.lines(limited(40, 72), EN).includes('1 LEG • 501 • DOUBLE OUT • 10 TURNS'));
+});

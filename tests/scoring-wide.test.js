@@ -553,3 +553,12 @@ test('cricket upright: THIS TURN box under the scores, above the board; the bott
   assert.ok(wd.querySelector('.dbar .shown'), 'wide keeps its darts line');
   assert.equal(wd.querySelector('.turnp'), null);
 });
+
+// A number both players have closed fades as a whole row (owner 2026-12-20): the blue and gold marks too, like D / number / T.
+test('cricket: a row closed by both fades its marks as well as its keys', () => {
+  const css = require('fs').readFileSync(require('path').join(__dirname, '..', 'scoring.css'), 'utf8');
+  const m = css.match(/\.dds \.crow\.dead \.ma,\.dds \.crow\.dead \.mb\{([^}]*)\}/);
+  assert.ok(m, 'dead-row marks rule');
+  assert.match(m[1], /opacity:\.3/);
+  assert.match(m[1], /filter:blur\(1\.5px\)/);
+});

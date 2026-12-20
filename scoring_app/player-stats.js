@@ -39,7 +39,8 @@
       if (t.checkout && t.finishDart && leg.winner === side) { o.checkouts++; o.highFinish = higher(o.highFinish, t.scored); }
     });
     o.legsPlayed++;
-    if (leg.winner === side) { o.legsWon++; o.bestLegDarts = lower(o.bestLegDarts, legDarts); }
+    // a leg won on the turn limit or the tie bull counts as won, not as a best leg (spec 2026-12-20)
+    if (leg.winner === side) { o.legsWon++; if (!leg.endedBy || leg.endedBy === 'checkout') o.bestLegDarts = lower(o.bestLegDarts, legDarts); }
   }
 
   /* One cricket leg. The board is replayed turn by turn with the engine's own cricketTurn, so a white horse can see which
@@ -64,7 +65,8 @@
           nums[0] !== nums[1] && nums[0] !== nums[2] && nums[1] !== nums[2]) o.whiteHorses++;
     });
     o.legsPlayed++;
-    if (leg.winner === side) { o.legsWon++; o.bestLegDarts = lower(o.bestLegDarts, legDarts); }
+    // a leg won on the turn limit or the tie bull counts as won, not as a best leg (spec 2026-12-20)
+    if (leg.winner === side) { o.legsWon++; if (!leg.endedBy || leg.endedBy === 'checkout') o.bestLegDarts = lower(o.bestLegDarts, legDarts); }
   }
 
   /* One game's stats for one player. players is the engine's { a: [...], b: [...] } and playerKey one of those names.

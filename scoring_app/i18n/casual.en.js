@@ -489,6 +489,22 @@ var DD_CASUAL_EN = {
   savedRelogin: 'Log in again to save this game.',
   saveDropped: 'This game could not be saved.',
   savedLoginBtn: 'LOG IN',
-  turnsLocked: 'Saved — turns can’t be changed now'
+  turnsLocked: 'Saved — turns can’t be changed now',
+  // the turn limit (spec 2026-12-20-turn-limit-design.md)
+  turnLimit: 'TURN LIMIT',
+  turnsEach: 'turns each',
+  limitOff: 'OFF',
+  line3Turns: '{n} TURNS',
+  turnOf: 'TURN {n} OF {of}',
+  extraTurn: 'EXTRA TURN',
+  finalTurn: 'FINAL TURN',
+  finalTurnSub: '{name} · TURN {n} OF {of}',
+  suddenDeath: 'SUDDEN DEATH',
+  suddenDeathSub: 'SCORES LEVEL · ONE EXTRA TURN EACH',
+  tieBullTitle: 'Nearest to the bull wins the leg',
+  winsLeg: 'Wins leg {n}',
+  finishLimitX01: 'Turn limit · {left} left',
+  finishLimitCricket: 'Turn limit · {pts} pts',
+  finishBull: 'Bull throw'
 };
 if (typeof module === 'object' && module.exports) module.exports = DD_CASUAL_EN;

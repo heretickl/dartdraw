@@ -490,6 +490,22 @@ var DD_CASUAL_MS = {
   savedRelogin: 'Log masuk semula untuk menyimpan permainan ini.',
   saveDropped: 'Permainan ini tidak dapat disimpan.',
   savedLoginBtn: 'LOG MASUK',
-  turnsLocked: 'Disimpan — giliran tidak boleh ditukar lagi'
+  turnsLocked: 'Disimpan — giliran tidak boleh ditukar lagi',
+  // had giliran (spec 2026-12-20-turn-limit-design.md); FINAL TURN kekal dalam bahasa Inggeris (pemilik 2026-12-20)
+  turnLimit: 'HAD GILIRAN',
+  turnsEach: 'giliran setiap pemain',
+  limitOff: 'TIADA',
+  line3Turns: '{n} GILIRAN',
+  turnOf: 'GILIRAN {n} DARIPADA {of}',
+  extraTurn: 'GILIRAN TAMBAHAN',
+  finalTurn: 'FINAL TURN',
+  finalTurnSub: '{name} · GILIRAN {n} DARIPADA {of}',
+  suddenDeath: 'MATA PENENTUAN',
+  suddenDeathSub: 'MATA SAMA · SATU GILIRAN TAMBAHAN SETIAP PEMAIN',
+  tieBullTitle: 'Paling dekat dengan bull memenangi leg',
+  winsLeg: 'Menang leg {n}',
+  finishLimitX01: 'Had giliran · baki {left}',
+  finishLimitCricket: 'Had giliran · {pts} mata',
+  finishBull: 'Lontaran bull'
 };
 if (typeof module === 'object' && module.exports) module.exports = DD_CASUAL_MS;

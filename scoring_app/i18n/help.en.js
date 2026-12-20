@@ -31,7 +31,8 @@ var DD_HELP_EN = {
       '501: each player starts on 501 and must finish on a double.',
       'Cricket: close 20 to 15 and the bull, and score points on numbers your opponent hasn’t closed.',
       'Choice: each leg is 501 or Cricket, set below the best-of buttons.',
-      'Best of: the first to win more than half the legs wins the match.'
+      'Best of: the first to win more than half the legs wins the match.',
+      "Turn limit: pick 10–25 turns each. When it's reached, the lower 501 score (or more Cricket points) wins the leg; if level, one extra turn each, then nearest to the bull."
     ] },
     { id: 'bull', title: 'The bull throw', related: ['first', 'choice'], body: [
       'Before leg 1, each player throws one dart at the bull.',

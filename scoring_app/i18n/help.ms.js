@@ -30,7 +30,8 @@ var DD_HELP_MS = {
       '501: setiap pemain bermula dengan 501 dan mesti tamat pada DOUBLE.',
       'Cricket: tutup 20 hingga 15 dan BULL, dan kumpul mata pada nombor yang belum ditutup oleh lawan.',
       'Choice: setiap leg ialah 501 atau Cricket, ditetapkan di bawah butang best of.',
-      'Best of: pemain pertama yang menang lebih separuh daripada leg menang perlawanan.'
+      'Best of: pemain pertama yang menang lebih separuh daripada leg menang perlawanan.',
+      'Had giliran: pilih 10–25 giliran setiap pemain. Apabila had dicapai, baki 501 yang lebih rendah (atau mata Cricket yang lebih banyak) memenangi leg; jika sama, satu giliran tambahan setiap pemain, kemudian yang paling dekat dengan bull.'
     ] },
     { id: 'bull', title: 'Balingan BULL', related: ['first', 'choice'], body: [
       'Sebelum leg 1, setiap pemain membaling satu dart ke BULL.',

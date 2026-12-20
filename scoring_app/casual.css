@@ -69,3 +69,26 @@ body{overscroll-behavior:none}
 .dds-card .ddh-body{padding:12px 16px 18px}
 .dds-card .dds-card-img{width:100%;height:auto;display:block;border-radius:12px;-webkit-touch-callout:default}
 .dds-card .dds-card-go{display:block;width:100%;min-height:52px;margin-top:12px;border:0;border-radius:14px;background:#e3101e;color:#fff;font:700 22px 'Barlow Semi Condensed',sans-serif;letter-spacing:.02em}
+/* The turn limit (owner 2026-12-20): a row of Off / 10 / 15 / 20 / 25 under Best of, and the red FINAL TURN /
+   SUDDEN DEATH box across the screen for 2 s (casual.js). The box is outside the game screen: no zoom, no scroll. */
+.cs h3.limh span{font:500 17px var(--man);color:#cfd8e1;margin-left:6px}
+.cs .limits{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin:0 8px}
+.cs .limits .opt{height:58px}.cs .limits .opt b{font-size:30px}
+.dds.cs.csw .limits .opt{height:50px}
+.dds-ft{position:fixed;left:0;right:0;top:50%;transform:translateY(-50%);z-index:900;pointer-events:none;box-sizing:border-box;padding:min(3vh,28px) 20px;
+  display:flex;flex-direction:column;align-items:center;gap:min(1.2vh,10px);color:#fff;text-align:center;background:linear-gradient(180deg,#ef1d2b,#a80812);
+  box-shadow:0 0 0 100vmax rgba(0,0,0,.35),0 0 40px rgba(227,16,30,.75);animation:dds-ft-in .25s ease-out;transition:opacity .3s}
+.dds-ft b{font:800 min(12vw,17vh,110px)/1 'Barlow Semi Condensed',sans-serif;letter-spacing:.04em;white-space:nowrap}
+.dds-ft span{font:700 min(4.4vw,5vh,30px)/1.1 Manrope,'Segoe UI',sans-serif;letter-spacing:.06em;white-space:nowrap;opacity:.95}
+.dds-ft.out{opacity:0}
+@keyframes dds-ft-in{from{opacity:0;transform:translateY(-50%) scale(.92)}to{opacity:1;transform:translateY(-50%) scale(1)}}
+/* Upright Choice with the Turn limit row: tighter so best of 9 still fits without scrolling (owner rule: no scroll) */
+.dds.cs.ch:not(.csw) h3{margin:12px 8px 6px}
+.dds.cs.ch:not(.csw) .games .opt{height:84px}.dds.cs.ch:not(.csw) .bests .opt{height:68px}
+.dds.cs.ch:not(.csw) .limits .opt{height:50px}
+.dds.cs.ch:not(.csw) .lt{height:70px}.dds.cs.ch:not(.csw) .lt .lg{height:36px}
+/* Sideways phones: the Turn limit row sits under the players, so the left column is tighter to stay on screen */
+.dds.cs.csw.cw .wl h3{margin:8px 8px 6px}
+.dds.cs.csw.cw .wl .nm{margin-bottom:10px}
+.dds.cs.csw.cw .limits .opt{height:42px}.dds.cs.csw.cw .limits .opt b{font-size:26px}
+.dds.cs.csw.cw .first{margin-top:6px}.dds.cs.csw.cw .nextb{margin-bottom:8px}

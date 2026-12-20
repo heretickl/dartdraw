@@ -18,6 +18,12 @@
   /* The picks on the setup screen as an engine format (spec 4.4). The opening bull has no coin flip: side 'a' is named as
      the first thrower, and the screen does not show who throws first. */
   function formatFor(picks) {
+    var f = baseFormat(picks), lim = Number(picks && picks.turnLimit);
+    // the optional turn limit (owner 2026-12-20): only the values the setup screen offers
+    if ([10, 15, 20, 25].indexOf(lim) >= 0) f.turnLimit = lim;
+    return f;
+  }
+  function baseFormat(picks) {
     var bestOf = Number(picks && picks.bestOf) || 5, game = picks && picks.game;
     if (game === 'cricket') return { game: 'cricket', bestOf: bestOf, bullFirst: 'first', decider: 'alternate' };
     if (game === 'choice') {
@@ -92,6 +98,11 @@
       if (side !== 'a' && side !== 'b') return no('invalid');
       return add({ type: 'bull', leg: state().next.leg, winner: side });
     }
+    function tieBull(side) {
+      if (ask() !== 'tieBull') return no('nothing');
+      if (side !== 'a' && side !== 'b') return no('invalid');
+      return add({ type: 'tieBull', leg: state().next.leg, winner: side });
+    }
     function choice(pick, game) {
       if (ask() !== 'choice') return no('nothing');
       if ((pick !== 'start' && pick !== 'game') || (game !== 'x01' && game !== 'cricket')) return no('invalid');
@@ -132,12 +143,16 @@
        play keeps no history, and the engine reads the latest one. */
     function undo() {
       if (pending || askBust) return cancelPending();
+      // a tie-bull pick is the last thing of its leg: taken back before its leg's turns (the bull is thrown again)
+      var last = events[events.length - 1];
+      if (last && last.type === 'tieBull') { events.pop(); st = null; return OK; }
       var n = state().next, leg = curLeg();
       if (n && !(leg && leg.turns.length)) {
         for (var i = events.length - 1; i >= 0; i--) {
           var e = events[i];
-          if (e.type !== 'bull' && e.type !== 'choice') continue;
-          if (e.leg === n.leg) { events.splice(i, 1); st = null; return OK; }
+          if (e.type !== 'bull' && e.type !== 'choice' && e.type !== 'tieBull') continue;
+          // this leg's bull or choice; or the tie-bull pick that ended the leg before (final review: never left behind)
+          if (e.type === 'tieBull' ? e.leg === n.leg - 1 : e.leg === n.leg) { events.splice(i, 1); st = null; return OK; }
           break;
         }
       }
@@ -161,7 +176,8 @@
       if (change.finishDart !== undefined) e.finishDart = change.finishDart;
       e.seq = seq + 1; e.at = now();
       var before = state(), after = M.replay(format, players, events.concat([e]));
-      var upTo = before.next ? before.next.leg : before.legs.length;
+      // a finished match checks its final leg too: a leg won on the turn limit has no winning turn to protect it
+      var upTo = before.next && !before.winner ? before.next.leg : before.legs.length;
       for (var i = 0; i < upTo && i < before.legs.length; i++) {
         if (!after.legs[i] || after.legs[i].winner !== before.legs[i].winner) return no('changes_winner');
       }
@@ -203,7 +219,9 @@
         l.turns.forEach(function (t) { if (t.side === l.winner) { dartsUsed += t.dartsUsed; if (t.checkout) fin = t; } });
         var fd = fin && fin.darts && fin.finishDart ? fin.darts[fin.finishDart - 1] : null;
         legs.push({ n: i + 1, winner: l.winner, game: l.game, finishDart: l.finishDart, finishScore: l.game === 'x01' && fin ? fin.scored : null,
-          finishNumber: l.game === 'cricket' && fd ? fd.n : null, darts: dartsUsed, choice: l.choice });
+          finishNumber: l.game === 'cricket' && fd ? fd.n : null, darts: dartsUsed, choice: l.choice, endedBy: l.endedBy || 'checkout',
+          leftAtEnd: l.endedBy === 'limit' && l.game === 'x01' ? leftOf(l, l.winner) : null,
+          pointsAtEnd: l.endedBy === 'limit' && l.game === 'cricket' ? boardOf(l).points[l.winner] : null });
       });
       return {
         ask: a, leg: n.leg !== undefined ? n.leg : null, game: leg ? leg.game : null, bestOf: M.normalizeFormat(format).bestOf,
@@ -213,7 +231,10 @@
         pending: pending ? { score: pending.score, choices: pending.choices.slice() } : null, askBust: askBust,
         bull: a === 'bull' ? { leg: n.leg, side: n.side } : null,
         choice: a === 'choice' ? { leg: n.leg, by: n.choiceBy, firstThrower: s.openingBullLoser } : null,
-        winner: s.winner, legs: legs
+        winner: s.winner, legs: legs,
+        turnLimit: M.normalizeFormat(format).turnLimit,
+        limit: a === 'turn' && n.limit ? { turn: n.turn, of: n.limit, extra: !!n.extra } : null,
+        tieBull: a === 'tieBull' ? { leg: n.leg } : null
       };
     }
 
@@ -227,7 +248,7 @@
         var r = hints ? M.checkoutHint(left) : null;
         return r && r.length <= dartsLeft ? r : null;
       },
-      bull: bull, choice: choice, total: total, bust: bust, confirmBust: confirmBust, darts: darts,
+      bull: bull, tieBull: tieBull, choice: choice, total: total, bust: bust, confirmBust: confirmBust, darts: darts,
       finishDart: finishDart, cancelPending: cancelPending, undo: undo, editTurn: editTurn
     };
   }

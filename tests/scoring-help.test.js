@@ -537,3 +537,9 @@ test('review I-4: Choice help says the closest player chooses to start the leg o
   const mt = MS.tips.choice, mtopic = MS.topics.find((t) => t.id === 'choice').body.join(' ');
   for (const t of [mt, mtopic]) { assert.match(t, /mulakan leg/i); assert.match(t, /pilih permainan/i); }
 });
+
+test('help setup topic mentions the turn limit in EN and BM (spec 2026-12-20-turn-limit-design.md)', () => {
+  const body = (W) => W.topics.find((t) => t.id === 'setup').body.join(' ');
+  assert.ok(body(EN).includes("Turn limit: pick 10–25 turns each. When it's reached, the lower 501 score (or more Cricket points) wins the leg; if level, one extra turn each, then nearest to the bull."));
+  assert.ok(body(MS).includes('Had giliran: pilih 10–25 giliran setiap pemain.'));
+});

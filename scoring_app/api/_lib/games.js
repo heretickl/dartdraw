@@ -68,6 +68,8 @@ function casualFormat(raw) {
     const good = f.pattern.length === f.bestOf - 1 && f.pattern.length > 0;
     made = { game: 'mixed', start: 501, inRule: 'SI', pattern: good ? f.pattern : ['x01', 'cricket'], bestOf: f.bestOf, bullFirst: 'first', decider: 'choice' };
   }
+  // the optional turn limit (10/15/20/25; anything else normalizes to 0, no limit)
+  if (f.turnLimit) made.turnLimit = f.turnLimit;
   const m = DDMatch.normalizeFormat(made);
   return JSON.stringify(m) === JSON.stringify(f) ? f : null;
 }

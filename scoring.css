@@ -172,6 +172,7 @@
 .dds .crow .num{border:2px solid rgba(255,255,255,.4);font-size:36px}
 .dds .crow .dt.none{opacity:.25;color:transparent}
 .dds .crow.dead .dt,.dds .crow.dead .num{opacity:.3;filter:blur(1.5px)}
+.dds .crow.dead .ma,.dds .crow.dead .mb{opacity:.3;filter:blur(1.5px)}
 .dds .cricket .miss{display:flex;margin:4px auto 0;width:212px;height:52px;font-size:28px}
 
 /* bulls, Choice */

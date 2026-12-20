@@ -23,7 +23,7 @@
       h2h[s] = { avg3: stats[s].avg3, first9: stats[s].first9, mpr: stats[s].mpr, marks: stats[s].cricketDarts ? stats[s].marks : null,
         t180: stats[s].darts ? 0 : null, hiOut: null, bestLeg: null };
     });
-    var legs = [];
+    var legs = [], vlegs = match.view().legs || [];
     st.legs.forEach(function (l, i) {
       if (!l.winner) return;
       var acc = { a: { pts: 0, darts: 0 }, b: { pts: 0, darts: 0 } }, fin = null;
@@ -41,14 +41,17 @@
       });
       var w = l.winner, darts = acc[w].darts;
       // Best leg is a 501 figure (spec): a Cricket leg's darts aren't comparable
-      if (l.game !== 'cricket' && (h2h[w].bestLeg === null || darts < h2h[w].bestLeg)) h2h[w].bestLeg = darts;
+      // ... and only a leg finished on a checkout (a turn-limit or tie-bull leg is not a best leg, spec 2026-12-20)
+      var ended = l.endedBy || 'checkout', vl = vlegs.filter(function (x) { return x.n === i + 1; })[0] || {};
+      if (l.game !== 'cricket' && ended === 'checkout' && (h2h[w].bestLeg === null || darts < h2h[w].bestLeg)) h2h[w].bestLeg = darts;
       var fd = fin && fin.darts && fin.finishDart ? fin.darts[fin.finishDart - 1] : null;
       if (l.game !== 'cricket' && fin && (h2h[w].hiOut === null || fin.scored > h2h[w].hiOut)) h2h[w].hiOut = fin.scored;
       legs.push({ n: i + 1, game: l.game, winner: w, darts: darts, fig: fig,
-        finish: { score: l.game !== 'cricket' && fin ? fin.scored : null, number: l.game === 'cricket' && fd ? fd.n : null, dart: l.finishDart } });
+        finish: { score: l.game !== 'cricket' && fin ? fin.scored : null, number: l.game === 'cricket' && fd ? fd.n : null, dart: l.finishDart,
+          endedBy: ended, left: ended === 'limit' && l.game !== 'cricket' ? vl.leftAtEnd : null, points: ended === 'limit' && l.game === 'cricket' ? vl.pointsAtEnd : null } });
     });
     var game = picks.game === 'choice' ? 'choice' : picks.game === 'cricket' ? 'cricket' : 'x01';
-    return { date: ymd(opts.now || new Date()), game: game, bestOf: picks.bestOf || legs.length, names: { a: names.a, b: names.b },
+    return { date: ymd(opts.now || new Date()), game: game, bestOf: picks.bestOf || legs.length, turnLimit: Number(picks.turnLimit) || 0, names: { a: names.a, b: names.b },
       winner: st.winner || null, legsWon: { a: st.legsWon.a, b: st.legsWon.b }, h2h: h2h, legs: legs };
   }
 
@@ -63,12 +66,14 @@
     var p = String(d.date).split('-'), m = MONTHS[w.lang === 'ms' ? 'ms' : 'en'];
     return Number(p[2]) + ' ' + m[Number(p[1]) - 1] + ' ' + p[0];
   }
-  function gameLine(d, w) { return fmt(w['line3' + d.game + (d.bestOf === 1 ? 'one' : '')], { n: d.bestOf }); }
+  function gameLine(d, w) { return fmt(w['line3' + d.game + (d.bestOf === 1 ? 'one' : '')], { n: d.bestOf }) + (d.turnLimit ? ' • ' + fmt(w.line3Turns, { n: d.turnLimit }) : ''); }
   function gameName(d, w) { return d.game === 'cricket' ? w.gameNameCricket : d.game === 'choice' ? '501 / ' + w.gameNameCricket : w.gameNameX01; }
   function winnerOf(d) { return d.winner || (d.legsWon.b > d.legsWon.a ? 'b' : 'a'); }
   function scoreText(d) { var win = winnerOf(d); return d.legsWon[win] + '–' + d.legsWon[other(win)]; }
   function finishText(l, w) {
     var nth = w['nth' + l.finish.dart] || '';
+    if (l.finish.endedBy === 'bull') return w.finishBull;
+    if (l.finish.endedBy === 'limit') return l.game === 'cricket' ? fmt(w.finishLimitCricket, { pts: l.finish.points }) : fmt(w.finishLimitX01, { left: l.finish.left });
     if (l.game === 'cricket') return l.finish.number === 25 ? fmt(w.cardBull, { nth: nth }) : fmt(w.cardNumber, { number: l.finish.number, nth: nth });
     return fmt(w.cardOut, { score: l.finish.score });
   }

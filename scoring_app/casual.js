@@ -19,7 +19,7 @@
   else root.DDCasual = factory();
 })(typeof self !== 'undefined' ? self : this, function () {
   var KEY = 'dd-casual-v1', PREFS = 'dd-casual-prefs';
-  var GAMES = ['501', 'cricket', 'choice'], BESTS = [1, 3, 5, 7, 9];
+  var GAMES = ['501', 'cricket', 'choice'], BESTS = [1, 3, 5, 7, 9], LIMITS = [0, 10, 15, 20, 25];
   function g() { return typeof self !== 'undefined' ? self : global; }
   function Scoring() { return g().DDScoring; }
   function Screens() { return g().DDScreens; }
@@ -40,7 +40,9 @@
     return {
       a: typeof p.a === 'string' ? p.a.slice(0, 20) : '', b: typeof p.b === 'string' ? p.b.slice(0, 20) : '',
       game: GAMES.indexOf(p.game) >= 0 ? p.game : '501', bestOf: BESTS.indexOf(Number(p.bestOf)) >= 0 ? Number(p.bestOf) : 5,
-      legs: legs
+      legs: legs,
+      // the optional turn limit per leg (owner 2026-12-20): Off by default
+      turnLimit: LIMITS.indexOf(Number(p.turnLimit)) >= 0 ? Number(p.turnLimit) : 0
     };
   }
   function save(storage, data) { try { storage.setItem(KEY, JSON.stringify(data)); } catch (e) { /* private mode: play on */ } }
@@ -60,11 +62,14 @@
 
   function names(picks) { return { a: picks.a.trim(), b: picks.b.trim() }; }
   function matchFrom(data, hints) {
-    return Scoring().create({ format: Scoring().formatFor({ game: data.picks.game, bestOf: data.picks.bestOf, legs: data.picks.legs }), names: names(data.picks), events: data.events || [], hints: !!hints });
+    return Scoring().create({ format: Scoring().formatFor({ game: data.picks.game, bestOf: data.picks.bestOf, legs: data.picks.legs, turnLimit: data.picks.turnLimit }), names: names(data.picks), events: data.events || [], hints: !!hints });
   }
   function headerFor(picks, w) {
     var key = 'line3' + (picks.game === '501' ? 'x01' : picks.game) + (picks.bestOf === 1 ? 'one' : '');
-    return { title: w.appName, line2: w.casualPlay, line3: Screens().fmt(w[key], { n: picks.bestOf }) };
+    // with a turn limit, DOUBLE OUT gives way to "20 TURNS" so the line fits an upright phone's header (spec example)
+    var line3 = Screens().fmt(w[key], { n: picks.bestOf });
+    if (picks.turnLimit) line3 = line3.replace(/\s*•\s*DOUBLE OUT$/, '') + ' • ' + Screens().fmt(w.line3Turns, { n: picks.turnLimit });
+    return { title: w.appName, line2: w.casualPlay, line3: line3 };
   }
 
   /* ---------- logged in ---------- */
@@ -144,6 +149,9 @@
     var bests = BESTS.map(function (n) {
       return '<button class="opt' + (picks.bestOf === n ? ' on' : '') + '" data-cs="best" data-v="' + n + '"><b>' + n + '</b><span>' + esc(n === 1 ? w.leg1 : w.legsN) + '</span></button>';
     }).join('');
+    var limits = '<h3 class="limh">' + esc(w.turnLimit) + ' <span>' + esc(w.turnsEach) + '</span></h3><div class="limits">' + LIMITS.map(function (n) {
+      return '<button class="opt' + ((picks.turnLimit || 0) === n ? ' on' : '') + '" data-cs="limit" data-v="' + n + '"><b>' + esc(n ? String(n) : w.limitOff) + '</b></button>';
+    }).join('') + '</div>';
     // Choice: pick 501 or Cricket for every leg but the last, which is always the Choice leg (owner 2026-11-04). Every leg
     // shows both games as a small switch, the lit one is its game (owner 2026-12-19: a tap-to-flip tile did not say
     // what a tap did).
@@ -168,7 +176,7 @@
     var head = '<header class="dds-hd' + (help ? ' hq' : '') + '"><span></span><div class="ttl"><div class="t1">' + esc(w.appName) + '</div><div class="t2">' + esc(w.casualPlay) + '</div></div>'
       + (help ? '<div class="rt"><button class="ic helpq" data-cs="help" aria-label="' + esc(w.help) + '">?</button></div>' : '<span></span>') + '</header>';
     var players = me ? renderPlayers(me, w) : '<h3>' + esc(w.players) + '</h3>' + name('csA', 'a', picks.a, w.player1) + name('csB', 'b', picks.b, w.player2);
-    var choose = '<h3>' + esc(w.game) + '</h3><div class="games">' + games + '</div><h3>' + esc(w.bestOf) + '</h3><div class="bests">' + bests + '</div>' + legs;
+    var choose = '<h3>' + esc(w.game) + '</h3><div class="games">' + games + '</div><h3>' + esc(w.bestOf) + '</h3><div class="bests">' + bests + '</div>' + (Screens().isWide() ? '' : limits) + legs;
     var end = '<p class="first">' + esc(picks.bestOf === 1 ? w.firstTo1 : fmt(w.firstTo, { n: Math.floor(picks.bestOf / 2) + 1 })) + '</p>'
       + '<p class="cserr"></p><p class="nextb">' + esc(w.nextBull) + '</p>'
       + '<button class="red go" data-cs="start">' + esc(w.startGame) + '</button>';
@@ -176,7 +184,7 @@
     // A wide window (a tablet or phone on its side) has two columns: the players and Start left, the picks right
     // (owner 2026-12-19), so setup never scrolls and Start is always on screen.
     if (Screens().isWide()) {
-      return '<div class="' + cls + ' wide csw' + (Screens().isCompactWide() ? ' cw' : '') + '"><div class="wl">' + head + players + end + '</div><div class="wr">' + choose + '</div></div>';
+      return '<div class="' + cls + ' wide csw' + (Screens().isCompactWide() ? ' cw' : '') + '"><div class="wl">' + head + players + limits + end + '</div><div class="wr">' + choose + '</div></div>';
     }
     return '<div class="' + cls + '">' + head + players + choose + end + '</div>';
   }
@@ -266,7 +274,7 @@
        Share menu at once (some phones refuse a share that starts after a wait). */
     function Share() { return g().DDShare || null; }
     var card = null;
-    function cardData() { return Share().cardData(match, { now: new Date(), picks: { game: data.picks.game, bestOf: data.picks.bestOf } }); }
+    function cardData() { return Share().cardData(match, { now: new Date(), picks: { game: data.picks.game, bestOf: data.picks.bestOf, turnLimit: data.picks.turnLimit } }); }
     function prepCard() {
       var sh = Share();
       if (!sh || !match || !match.view().winner) { card = null; return; }
@@ -295,6 +303,7 @@
     }
     function showGame() {
       hideTip();
+      ftShown = {}; dropBox();   // each game gets its own FINAL TURN reminders (final review)
       match = matchFrom(data, prefs.hints);
       root.innerHTML = '<div class="cg"></div>';
       mopts = {
@@ -305,11 +314,13 @@
         onPrefs: function (p) { prefs = { mode: p.mode, hints: p.hints }; try { storage.setItem(PREFS, JSON.stringify(prefs)); } catch (e) { /* play on */ } },
         onAction: action
       };
+      mopts.onDraw = limitBox;
       if (hw) {
         mopts.onHelp = openHelp;
         mopts.onTipsAgain = function () { Help.resetTips(storage); };
         // The turns list is drawn as a pop-up but is a screen of its own, with its own tip.
         mopts.onDraw = function (d) {
+          limitBox(d);
           if (d.midTurn || (d.popup && d.popup !== 'turns')) { hideTip(); return; }
           showTip(d.key);
         };
@@ -320,6 +331,42 @@
       card = null; prepCard();
       // Reopened at the result: a game not sent yet, or still waiting, is sent now (the server stores an id once).
       if (!data.save || data.save === 'queued' || data.save === 'relogin') over();
+    }
+    /* The red FINAL TURN / SUDDEN DEATH box (owner 2026-12-20): across the screen for 2 s, then it fades. Once per
+       player's turn; never over a pop-up or Help; outside the game screen so its size never changes. */
+    var later = opts.later || function (f, ms) { return setTimeout(f, ms); };
+    var ftShown = {}, ftEl = null;
+    function dropBox() { if (ftEl && ftEl.parentNode) ftEl.parentNode.removeChild(ftEl); ftEl = null; }
+    function limitBox(d) {
+      if (d.popup || (Help && Help.isOpen && Help.isOpen())) { dropBox(); return; }
+      var v = match && match.view();
+      if (!v || v.ask !== 'turn' || !v.limit || !(v.limit.extra || v.limit.turn === v.limit.of) || !doc) return;
+      var k = v.legs.length + ':' + v.throwing + ':' + v.limit.turn;
+      if (ftShown[k]) return;
+      ftShown[k] = true;
+      dropBox();
+      var el = doc.createElement('div');
+      el.className = 'dds-ft' + (v.limit.extra ? ' sd' : '');
+      el.setAttribute('role', 'status');
+      var big = v.limit.extra ? w.suddenDeath : w.finalTurn;
+      var sub = v.limit.extra ? w.suddenDeathSub : Screens().fmt(w.finalTurnSub, { name: v.sides[v.throwing].name.toUpperCase(), n: v.limit.turn, of: v.limit.of });
+      el.innerHTML = '<b>' + Screens().esc(big) + '</b><span>' + Screens().esc(sub) + '</span>';
+      root.appendChild(el); ftEl = el;
+      fitBox(el);
+      later(function () {
+        if (ftEl !== el) return;
+        el.classList.add('out');
+        later(function () { if (ftEl === el) dropBox(); }, 300);
+      }, 2000);
+    }
+    // Both lines stay on one line: shrink in 2 px steps until they fit the window (never wrap).
+    function fitBox(el) {
+      var win = helpWin; if (!win || !win.innerWidth || !el.getBoundingClientRect || !win.getComputedStyle) return;
+      ['b', 'span'].forEach(function (sel) {
+        var t = el.querySelector(sel); if (!t) return;
+        var px = parseFloat(win.getComputedStyle(t).fontSize) || 0;
+        while (px > 12 && t.getBoundingClientRect().width > win.innerWidth - 40) { px -= 2; t.style.fontSize = px + 'px'; }
+      });
     }
     function action(a) {
       var v = match.view();
@@ -356,7 +403,7 @@
     }
     function bodyFor(id) {
       return {
-        id: id, format: Scoring().formatFor({ game: data.picks.game, bestOf: data.picks.bestOf, legs: data.picks.legs }), events: match.events(),
+        id: id, format: Scoring().formatFor({ game: data.picks.game, bestOf: data.picks.bestOf, legs: data.picks.legs, turnLimit: data.picks.turnLimit }), events: match.events(),
         playedAt: data.playedAt, sideA: { me: true }, sideB: data.opp.guest ? { guest: data.opp.name } : { friendshipId: data.opp.id }
       };
     }
@@ -461,6 +508,7 @@
       var k = el.getAttribute('data-cs'), val = el.getAttribute('data-v');
       if (k === 'game') { data.picks.game = val; keep(); showSetup(); }
       else if (k === 'best') { data.picks.bestOf = Number(val); keep(); showSetup(); }
+      else if (k === 'limit') { data.picks.turnLimit = Number(val) || 0; keep(); showSetup(); }
       else if (k === 'leg') { var p = String(val).split(':'); data.picks.legs[Number(p[0])] = p[1]; keep(); showSetup(); }
       else if (k === 'opp' && player) openChooser();
       else if (k === 'help') openHelp('setup');

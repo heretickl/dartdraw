@@ -16,6 +16,7 @@
 
   /* A stage's settings as one clean format: unknown values fall back to the defaults (301 is Double-In, the rest Single-In;
      a mixed match plays the x01 and Cricket in turn). bestOf is odd, 1 to 99, as the organiser app's legs fields are. */
+  var TURN_LIMITS = [10, 15, 20, 25];
   function normalizeFormat(raw) {
     raw = raw || {};
     var game = raw.game === 'cricket' || raw.game === 'mixed' ? raw.game : 'x01';
@@ -30,7 +31,9 @@
       game: game, start: start, inRule: inRule, pattern: pattern, bestOf: bestOf,
       bullFirst: raw.bullFirst === 'first' ? 'first' : 'coin',
       decider: raw.decider === 'bull' || raw.decider === 'choice' ? raw.decider : 'alternate',
-      orderAsk: raw.orderAsk === 'leg' ? 'leg' : 'match'
+      orderAsk: raw.orderAsk === 'leg' ? 'leg' : 'match',
+      // casual play's optional cap on turns per player in a leg (owner 2026-12-20); 0 = no limit
+      turnLimit: TURN_LIMITS.indexOf(Number(raw.turnLimit)) >= 0 ? Number(raw.turnLimit) : 0
     };
   }
 
@@ -398,11 +401,38 @@
       }
       if (stopped) break;
 
-      var leg = { game: game, start: game === 'x01' ? start : null, inRule: game === 'x01' ? inRule : null, starter: starter, order: order, turns: [], winner: null, finishDart: null, choice: choice };
+      var leg = { game: game, start: game === 'x01' ? start : null, inRule: game === 'x01' ? inRule : null, starter: starter, order: order, turns: [], winner: null, finishDart: null, endedBy: null, choice: choice };
       st.legs.push(leg);
       var left = { a: start, b: start }, opened = { a: inRule !== 'DI', b: inRule !== 'DI' };
       var board = cricketStart(), ptr = { a: 0, b: 0 }, nextSide = starter;
 
+      var limit = format.turnLimit;
+      function winLeg(side, endedBy, fd) {
+        leg.winner = side; leg.finishDart = fd; leg.endedBy = endedBy;
+        st.legsWon[side]++;
+        if (st.legsWon[side] >= toWin) st.winner = side;
+      }
+      // who leads at the limit: 501 the lower score left; Cricket more points, then more marks; null when level
+      function limitLeader() {
+        if (game === 'x01') return left.a === left.b ? null : (left.a < left.b ? 'a' : 'b');
+        if (board.points.a !== board.points.b) return board.points.a > board.points.b ? 'a' : 'b';
+        var mk = function (s) { return CRICKET.reduce(function (n, x) { return n + Math.min(3, board.marks[s][x]); }, 0); };
+        var ma = mk('a'), mb = mk('b');
+        return ma === mb ? null : (ma > mb ? 'a' : 'b');
+      }
+      // After a turn with no winner: the limit is judged only when both have thrown the same number of turns
+      // (spec 2026-12-20). A leader wins; level at the limit plays one extra turn each; still level, the tie bull.
+      // True when the replay has to stop and ask.
+      function atLimit() {
+        if (!limit || ptr.a !== ptr.b || ptr.a < limit) return false;
+        var lead = limitLeader();
+        if (lead) { winLeg(lead, 'limit', null); return false; }
+        if (ptr.a <= limit) return false;
+        var tb = lastOf('tieBull', function (e) { return e.leg === li; });
+        if (!tb) { ask({ ask: 'tieBull', leg: li }); return true; }
+        winLeg(tb.winner === 'b' ? 'b' : 'a', 'bull', null);
+        return false;
+      }
       var legTurns = byLeg[li] || [];
       for (var ti = 0; ti < legTurns.length; ti++) {
         var t = legTurns[ti], v = t.versions[t.current];
@@ -423,6 +453,7 @@
           } else {
             if (v.bust === true) {   // keyed as a bust (No score / the Bust prompt): 0, whatever score came with it
               view.bust = true; view.leftAfter = left[side2]; leg.turns.push(view); ptr[side2]++; nextSide = otherSide(side2);
+              if (atLimit()) break;
               continue;
             }
             var chk = totalCheck(left[side2], v.score, opened[side2], inRule);
@@ -456,15 +487,13 @@
             ask({ ask: 'finishDart', leg: li, turnId: t.id, side: side2, finishDartChoices: finishDartChoices(view.scored) });
             break;
           }
-          leg.winner = side2; leg.finishDart = view.finishDart;
-          st.legsWon[side2]++;
-          if (st.legsWon[side2] >= toWin) st.winner = side2;
-        }
+          winLeg(side2, 'checkout', view.finishDart);
+        } else if (atLimit()) break;
       }
       if (stopped) break;
       if (!leg.winner) {
         var np = order[nextSide][ptr[nextSide] % order[nextSide].length];
-        ask({ ask: 'turn', leg: li, side: nextSide, player: np, left: game === 'x01' ? { a: left.a, b: left.b } : null, opened: game === 'x01' ? { a: opened.a, b: opened.b } : null, board: game === 'cricket' ? board : null });
+        ask({ ask: 'turn', leg: li, side: nextSide, player: np, turn: ptr[nextSide] + 1, limit: limit, extra: limit > 0 && ptr[nextSide] + 1 > limit, left: game === 'x01' ? { a: left.a, b: left.b } : null, opened: game === 'x01' ? { a: opened.a, b: opened.b } : null, board: game === 'cricket' ? board : null });
       }
     }
 
@@ -519,6 +548,8 @@
         }
         if (leg.winner && t.checkout && t.finishDart) add(t.player, t.side, function (o) { o.legsWon++; });
       });
+      // a leg won on the turn limit or the tie bull has no finishing turn: it counts to the side (spec 2026-12-20)
+      if (leg.winner && leg.endedBy && leg.endedBy !== 'checkout') sideStats[leg.winner].legsWon++;
     });
     Object.keys(byPlayer).forEach(function (p) { finish(byPlayer[p]); });
     return { byPlayer: byPlayer, bySide: { a: finish(sideStats.a), b: finish(sideStats.b) } };

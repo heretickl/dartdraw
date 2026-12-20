@@ -106,6 +106,10 @@
       + rows + '</section>';
   }
 
+  /* The turn-limit counter (spec 2026-12-20): "TURN 3 OF 20", "EXTRA TURN" in sudden death, '' with no limit. */
+  function turnTag(v, w) { return !v.limit ? '' : v.limit.extra ? w.extraTurn : fmt(w.turnOf, { n: v.limit.turn, of: v.limit.of }); }
+  /* Who throws, with the counter first so a long name is cut, never the counter. */
+  function whoText(v, w, s) { var t = turnTag(v, w), n = fmt(w.toThrow, { name: up(v.sides[s].name) }); return t ? t + ' · ' + n : n; }
   /* The checkout route for the thrower, when hints are on (view.hint). */
   function hintLine(v) { return v.hint && v.hint.length ? '<div class="hint">' + esc(v.hint.join(' • ')) + '</div>' : ''; }
 
@@ -117,7 +121,7 @@
     if (o.err) return '<section class="entry bad side-' + s + '"><span class="who">' + esc(up(v.sides[s].name)) + '</span><span class="val">' + esc(typed) + '</span><span class="lv">'
       + esc(o.words['err_' + o.err] || o.words.err_invalid) + '</span></section>';
     return '<section class="entry side-' + s + '"><span class="who">' + esc(up(v.sides[s].name)) + '</span><span class="val">' + esc(typed) + '</span><span class="lv">'
-      + (after !== null && after >= 0 ? esc(o.words.leaves) + ' <b>' + after + '</b>' : '') + '</span></section>';
+      + (after !== null && after >= 0 ? esc(o.words.leaves) + ' <b>' + after + '</b>' : typed ? '' : esc(turnTag(v, o.words))) + '</span></section>';
   }
 
   function totalPad(v, o) {
@@ -183,7 +187,7 @@
   function dartsBar(o, noShown) {
     var w = o.words, cur = o.cur || [];
     return '<section class="dbar' + (noShown ? ' two' : '') + '"><button class="dk undo"' + act('undo') + '>' + ICON.undo + '<span>' + esc(w.undo) + '</span></button>'
-      + (noShown ? '' : '<div class="shown">' + esc(shown(cur, w)) + '</div>')
+      + (noShown ? '' : '<div class="shown">' + esc(!cur.length && o.turnTag ? o.turnTag : shown(cur, w)) + '</div>')
       + '<button class="red enter"' + act('enter') + (cur.length ? '' : ' disabled') + '>' + ICON.check + '<span>' + esc(w.enter) + '</span></button></section>';
   }
 
@@ -198,7 +202,7 @@
       return '<div class="slot' + (i === cur.length ? ' now' : '') + '"><span>' + esc(fmt(w.dartN, { n: i + 1 })) + '</span><b>' + esc(dartName(cur[i], w)) + '</b></div>';
     }).join('');
     return '<section class="panel turnp"><div class="ttl">' + esc(w.thisTurn) + '</div>'
-      + '<div class="line"><span class="who">' + esc(fmt(w.toThrow, { name: up(v.sides[s].name) })) + '</span><span class="scored">' + esc(fmt(w.scoredSoFar, { n: scored })) + '</span><span class="after">' + (busted ? esc(w.bust) : esc(w.leftAfter) + ' ' + after) + '</span></div>'
+      + '<div class="line"><span class="who">' + esc(whoText(v, w, s)) + '</span><span class="scored">' + esc(fmt(w.scoredSoFar, { n: scored })) + '</span><span class="after">' + (busted ? esc(w.bust) : esc(w.leftAfter) + ' ' + after) + '</span></div>'
       + '<div class="slots">' + slots + '</div>' + hintLine(cur.length && o.hintFor ? { hint: o.hintFor(after, 3 - cur.length) } : v) + '</section>';
   }
   /* Upright Cricket's THIS TURN box (owner 2026-12-20): who throws and the three darts, under the names and scores. */
@@ -208,7 +212,7 @@
       return '<div class="slot' + (i === cur.length ? ' now' : '') + '"><span>' + esc(fmt(w.dartN, { n: i + 1 })) + '</span><b>' + esc(dartName(cur[i], w)) + '</b></div>';
     }).join('');
     return '<section class="panel turnp cturnp"><div class="ttl">' + esc(w.thisTurn) + '</div>'
-      + '<div class="line"><span class="who">' + esc(fmt(w.toThrow, { name: up(v.sides[v.throwing].name) })) + '</span></div>'
+      + '<div class="line"><span class="who">' + esc(whoText(v, w, v.throwing)) + '</span></div>'
       + '<div class="slots">' + slots + '</div></section>';
   }
   function multsRow(o) {
@@ -291,6 +295,15 @@
       + '<section class="panel bullp"><div class="tg">' + ICON.target + '</div><div class="bt"><h3>' + esc(w.bullThrow) + '</h3><h4>'
       + esc(fmt(w.throwsFirst, { name: v.sides[s].name })) + '</h4><p>' + esc(w.lostOpening) + '</p></div></section>',
       bullButtons(v, o, choiceDecider ? w.chooses : fmt(w.startsLeg, { n: v.bull.leg + 1 })) + undoRow(o)];
+  }
+  /* Level after the extra turns under a turn limit (owner 2026-12-20): nearest to the bull wins the leg. */
+  function tieBullScreen(v, o) {
+    var w = o.words;
+    return ['<section class="decp"><div><span class="pill gold">' + esc(w.suddenDeath) + '</span><h2>' + esc(fmt(w.bullForLeg, { n: v.tieBull.leg + 1 })) + '</h2></div>' + legsBox(v, o) + '</section>'
+      + '<section class="panel bullp"><div class="tg">' + ICON.target + '</div><div class="bt"><h3>' + esc(w.bullThrow) + '</h3><h4>' + esc(w.tieBullTitle) + '</h4></div></section>',
+      '<div class="closest">' + esc(w.whoClosest) + '</div><div class="bbtns">' + ['a', 'b'].map(function (x) {
+        return '<button class="bb side-' + x + '"' + act('tieBull', x) + '><b>' + esc(v.sides[x].name) + '</b><span>' + esc(fmt(w.winsLeg, { n: v.tieBull.leg + 1 })) + '</span></button>';
+      }).join('') + '</div>' + undoRow(o)];
   }
   /* The deciding leg set to Choice (approved 06c): three steps, then the closest picks "I'll start the leg" or "I'll pick
      the game", and the game is tapped below; the confirm pop-up (06d) comes up once both are picked. */
@@ -431,7 +444,8 @@
   function summary(v, o) {
     var w = o.words, win = v.winner, run = other(win);
     function best(s) {
-      var d = v.legs.filter(function (l) { return l.winner === s; }).map(function (l) { return l.darts; });
+      // best leg: legs finished on a checkout only (a leg won on the turn limit or the bull is not a best leg)
+      var d = v.legs.filter(function (l) { return l.winner === s && (!l.endedBy || l.endedBy === 'checkout'); }).map(function (l) { return l.darts; });
       return d.length ? Math.min.apply(null, d) : null;
     }
     function card(s, cls, label) {
@@ -445,7 +459,8 @@
     }
     var rows = v.legs.map(function (l) {
       var nth = w['nth' + l.finishDart] || '';
-      var fin = l.game === 'cricket' ? fmt(w.finishCricket, { nth: nth, number: l.finishNumber === 25 ? w.bullName : l.finishNumber })
+      var fin = l.endedBy === 'bull' ? w.finishBull : l.endedBy === 'limit' ? (l.game === 'cricket' ? fmt(w.finishLimitCricket, { pts: l.pointsAtEnd }) : fmt(w.finishLimitX01, { left: l.leftAtEnd }))
+        : l.game === 'cricket' ? fmt(w.finishCricket, { nth: nth, number: l.finishNumber === 25 ? w.bullName : l.finishNumber })
         : fmt(w.finishX01, { nth: nth, score: l.finishScore });
       return '<div class="lrow"><span>' + l.n + '</span><span>' + esc(v.sides[l.winner].name) + '</span><span>' + esc(l.game === 'cricket' ? w.gameNameCricket : w.gameNameX01)
         + '</span><span>' + esc(fin) + '</span><span>' + l.darts + '</span></div>';
@@ -483,8 +498,8 @@
       hd = Object.assign({}, o, { pill: null });
       body = summary(v, o);
       wide = !!o.wide; cw = wide && !!o.compactWide;
-    } else if (v.ask === 'bull' || v.ask === 'choice') {
-      var bp = v.ask === 'choice' ? choiceScreen(v, o) : v.bull.leg === 0 ? openingBull(v, o) : decidingBull(v, o, true);
+    } else if (v.ask === 'bull' || v.ask === 'choice' || v.ask === 'tieBull') {
+      var bp = v.ask === 'tieBull' ? tieBullScreen(v, o) : v.ask === 'choice' ? choiceScreen(v, o) : v.bull.leg === 0 ? openingBull(v, o) : decidingBull(v, o, true);
       wide = !!o.wide; cw = wide && !!o.compactWide;
       body = wide ? '<div class="wl">' + (cw ? header(o, true) : '') + bp[0] + '</div><div class="wr">' + bp[1] + '</div>' : bp[0] + bp[1];
       if (bp[2]) pops = bp[2];
@@ -494,6 +509,7 @@
       // keys on the right have the whole height (owner 2026-11-07).
       wide = !!o.wide; cw = wide && !!o.compactWide;
       var easy = (o.mode || 'total') === 'darts';
+      o.turnTag = turnTag(v, o.words);
       var upCricket = v.game === 'cricket' && !wide;
       var parts = v.game === 'cricket' ? cricketParts(v, upCricket ? Object.assign({}, o, { cricketTurnBox: true }) : o, cw).reverse()
         : cw ? (easy ? x01DartsCompact(v, o) : totalPadCompact(v, o))
@@ -583,6 +599,8 @@
       if (ui.popup && (ui.popup.kind === 'turns' || ui.popup.kind === 'edit')) o.turns = match.legTurns(ui.popup.leg);
       root.innerHTML = render(v, o);
       fit(root.firstChild);
+      shrinkLine(root.querySelector('.dds-hd .t3'), 17, 11);
+      shrinkLine(root.querySelector('.dds-hd.slim .t1'), 21, 14);
       if (opts.onDraw) opts.onDraw({ key: screenKey(), midTurn: ui.cur.length > 0 || ui.typed !== '', popup: ui.popup ? ui.popup.kind : null });
     }
     /* Which screen is showing, for Help's topic and the first-time tips. A pop-up wins over the screen under it. */
@@ -593,7 +611,7 @@
       if (v.pending) return 'checkout';
       if (v.askBust) return 'bust';
       if (v.winner) return 'over';
-      if (v.ask === 'bull') return 'bull';
+      if (v.ask === 'bull' || v.ask === 'tieBull') return 'bull';
       if (v.ask === 'choice') return 'choice';
       if (v.game === 'cricket') return 'cricket';
       return mode === 'darts' ? 'easy' : 'normal';
@@ -644,6 +662,7 @@
         case 'miss': if (ui.cur.length < 3) { ui.cur.push({ n: 0, m: 0 }); ui.mult = 1; } break;
         case 'enter': if (ui.cur.length && match.darts(ui.cur).ok) ui.cur = []; break;
         case 'bull': match.bull(val); break;
+        case 'tieBull': match.tieBull(val); break;
         case 'cpick': ui.choicePick = val; break;
         case 'cgame': ui.choiceGame = val; break;
         case 'cchange': ui.choicePick = null; ui.choiceGame = null; break;
@@ -733,5 +752,12 @@
     return { refresh: refresh, act: handle, setMatch: function (m) { match = m; ui = { typed: '', cur: [], mult: 1, popup: null, asked: null, choicePick: null, choiceGame: null }; match.setHints && match.setHints(hints); refresh(); } };
   }
 
-  return { esc: esc, fmt: fmt, render: render, mount: mount, fit: fit, isWide: isWide, isCompactWide: isCompactWide, turnsPerPage: turnsPerPage, dartName: dartName, QUICK: QUICK, ICON: ICON, other: other };
+  /* A header game line too long for its space (Choice best of 9 with a turn limit, longer BM words) shrinks its text
+     1 px at a time down to minPx instead of being cut with "…" (owner 2026-12-20). */
+  function shrinkLine(el, fromPx, minPx) {
+    if (!el || !(el.scrollWidth > el.clientWidth + 1)) return;
+    var px = fromPx;
+    while (px > minPx && el.scrollWidth > el.clientWidth + 1) { px -= 1; el.style.fontSize = px + 'px'; }
+  }
+  return { esc: esc, fmt: fmt, render: render, mount: mount, fit: fit, shrinkLine: shrinkLine, isWide: isWide, isCompactWide: isCompactWide, turnsPerPage: turnsPerPage, dartName: dartName, QUICK: QUICK, ICON: ICON, other: other };
 });

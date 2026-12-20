@@ -184,6 +184,7 @@
 .dds .crow .num{border:2px solid rgba(255,255,255,.4);font-size:36px}
 .dds .crow .dt.none{opacity:.25;color:transparent}
 .dds .crow.dead .dt,.dds .crow.dead .num{opacity:.3;filter:blur(1.5px)}
+.dds .crow.dead .ma,.dds .crow.dead .mb{opacity:.3;filter:blur(1.5px)}
 .dds .cricket .miss{display:flex;margin:4px auto 0;width:212px;height:52px;font-size:28px}
 
 /* bulls, Choice */
@@ -536,6 +537,29 @@ body{overscroll-behavior:none}
 .dds-card .ddh-body{padding:12px 16px 18px}
 .dds-card .dds-card-img{width:100%;height:auto;display:block;border-radius:12px;-webkit-touch-callout:default}
 .dds-card .dds-card-go{display:block;width:100%;min-height:52px;margin-top:12px;border:0;border-radius:14px;background:#e3101e;color:#fff;font:700 22px 'Barlow Semi Condensed',sans-serif;letter-spacing:.02em}
+/* The turn limit (owner 2026-12-20): a row of Off / 10 / 15 / 20 / 25 under Best of, and the red FINAL TURN /
+   SUDDEN DEATH box across the screen for 2 s (casual.js). The box is outside the game screen: no zoom, no scroll. */
+.cs h3.limh span{font:500 17px var(--man);color:#cfd8e1;margin-left:6px}
+.cs .limits{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin:0 8px}
+.cs .limits .opt{height:58px}.cs .limits .opt b{font-size:30px}
+.dds.cs.csw .limits .opt{height:50px}
+.dds-ft{position:fixed;left:0;right:0;top:50%;transform:translateY(-50%);z-index:900;pointer-events:none;box-sizing:border-box;padding:min(3vh,28px) 20px;
+  display:flex;flex-direction:column;align-items:center;gap:min(1.2vh,10px);color:#fff;text-align:center;background:linear-gradient(180deg,#ef1d2b,#a80812);
+  box-shadow:0 0 0 100vmax rgba(0,0,0,.35),0 0 40px rgba(227,16,30,.75);animation:dds-ft-in .25s ease-out;transition:opacity .3s}
+.dds-ft b{font:800 min(12vw,17vh,110px)/1 'Barlow Semi Condensed',sans-serif;letter-spacing:.04em;white-space:nowrap}
+.dds-ft span{font:700 min(4.4vw,5vh,30px)/1.1 Manrope,'Segoe UI',sans-serif;letter-spacing:.06em;white-space:nowrap;opacity:.95}
+.dds-ft.out{opacity:0}
+@keyframes dds-ft-in{from{opacity:0;transform:translateY(-50%) scale(.92)}to{opacity:1;transform:translateY(-50%) scale(1)}}
+/* Upright Choice with the Turn limit row: tighter so best of 9 still fits without scrolling (owner rule: no scroll) */
+.dds.cs.ch:not(.csw) h3{margin:12px 8px 6px}
+.dds.cs.ch:not(.csw) .games .opt{height:84px}.dds.cs.ch:not(.csw) .bests .opt{height:68px}
+.dds.cs.ch:not(.csw) .limits .opt{height:50px}
+.dds.cs.ch:not(.csw) .lt{height:70px}.dds.cs.ch:not(.csw) .lt .lg{height:36px}
+/* Sideways phones: the Turn limit row sits under the players, so the left column is tighter to stay on screen */
+.dds.cs.csw.cw .wl h3{margin:8px 8px 6px}
+.dds.cs.csw.cw .wl .nm{margin-bottom:10px}
+.dds.cs.csw.cw .limits .opt{height:42px}.dds.cs.csw.cw .limits .opt b{font-size:26px}
+.dds.cs.csw.cw .first{margin-top:6px}.dds.cs.csw.cw .nextb{margin-bottom:8px}
 </style>
 <style>
 /* Help sheet and first-time tips (help.js). They sit on the page, above the zoomed game screen (.dds), so the game
@@ -1068,7 +1092,23 @@ var DD_CASUAL_EN = {
   savedRelogin: 'Log in again to save this game.',
   saveDropped: 'This game could not be saved.',
   savedLoginBtn: 'LOG IN',
-  turnsLocked: 'Saved — turns can’t be changed now'
+  turnsLocked: 'Saved — turns can’t be changed now',
+  // the turn limit (spec 2026-12-20-turn-limit-design.md)
+  turnLimit: 'TURN LIMIT',
+  turnsEach: 'turns each',
+  limitOff: 'OFF',
+  line3Turns: '{n} TURNS',
+  turnOf: 'TURN {n} OF {of}',
+  extraTurn: 'EXTRA TURN',
+  finalTurn: 'FINAL TURN',
+  finalTurnSub: '{name} · TURN {n} OF {of}',
+  suddenDeath: 'SUDDEN DEATH',
+  suddenDeathSub: 'SCORES LEVEL · ONE EXTRA TURN EACH',
+  tieBullTitle: 'Nearest to the bull wins the leg',
+  winsLeg: 'Wins leg {n}',
+  finishLimitX01: 'Turn limit · {left} left',
+  finishLimitCricket: 'Turn limit · {pts} pts',
+  finishBull: 'Bull throw'
 };
 if (typeof module === 'object' && module.exports) module.exports = DD_CASUAL_EN;
 </script>
@@ -1091,6 +1131,7 @@ if (typeof module === 'object' && module.exports) module.exports = DD_CASUAL_EN;
 
   /* A stage's settings as one clean format: unknown values fall back to the defaults (301 is Double-In, the rest Single-In;
      a mixed match plays the x01 and Cricket in turn). bestOf is odd, 1 to 99, as the organiser app's legs fields are. */
+  var TURN_LIMITS = [10, 15, 20, 25];
   function normalizeFormat(raw) {
     raw = raw || {};
     var game = raw.game === 'cricket' || raw.game === 'mixed' ? raw.game : 'x01';
@@ -1105,7 +1146,9 @@ if (typeof module === 'object' && module.exports) module.exports = DD_CASUAL_EN;
       game: game, start: start, inRule: inRule, pattern: pattern, bestOf: bestOf,
       bullFirst: raw.bullFirst === 'first' ? 'first' : 'coin',
       decider: raw.decider === 'bull' || raw.decider === 'choice' ? raw.decider : 'alternate',
-      orderAsk: raw.orderAsk === 'leg' ? 'leg' : 'match'
+      orderAsk: raw.orderAsk === 'leg' ? 'leg' : 'match',
+      // casual play's optional cap on turns per player in a leg (owner 2026-12-20); 0 = no limit
+      turnLimit: TURN_LIMITS.indexOf(Number(raw.turnLimit)) >= 0 ? Number(raw.turnLimit) : 0
     };
   }
 
@@ -1473,11 +1516,38 @@ if (typeof module === 'object' && module.exports) module.exports = DD_CASUAL_EN;
       }
       if (stopped) break;
 
-      var leg = { game: game, start: game === 'x01' ? start : null, inRule: game === 'x01' ? inRule : null, starter: starter, order: order, turns: [], winner: null, finishDart: null, choice: choice };
+      var leg = { game: game, start: game === 'x01' ? start : null, inRule: game === 'x01' ? inRule : null, starter: starter, order: order, turns: [], winner: null, finishDart: null, endedBy: null, choice: choice };
       st.legs.push(leg);
       var left = { a: start, b: start }, opened = { a: inRule !== 'DI', b: inRule !== 'DI' };
       var board = cricketStart(), ptr = { a: 0, b: 0 }, nextSide = starter;
 
+      var limit = format.turnLimit;
+      function winLeg(side, endedBy, fd) {
+        leg.winner = side; leg.finishDart = fd; leg.endedBy = endedBy;
+        st.legsWon[side]++;
+        if (st.legsWon[side] >= toWin) st.winner = side;
+      }
+      // who leads at the limit: 501 the lower score left; Cricket more points, then more marks; null when level
+      function limitLeader() {
+        if (game === 'x01') return left.a === left.b ? null : (left.a < left.b ? 'a' : 'b');
+        if (board.points.a !== board.points.b) return board.points.a > board.points.b ? 'a' : 'b';
+        var mk = function (s) { return CRICKET.reduce(function (n, x) { return n + Math.min(3, board.marks[s][x]); }, 0); };
+        var ma = mk('a'), mb = mk('b');
+        return ma === mb ? null : (ma > mb ? 'a' : 'b');
+      }
+      // After a turn with no winner: the limit is judged only when both have thrown the same number of turns
+      // (spec 2026-12-20). A leader wins; level at the limit plays one extra turn each; still level, the tie bull.
+      // True when the replay has to stop and ask.
+      function atLimit() {
+        if (!limit || ptr.a !== ptr.b || ptr.a < limit) return false;
+        var lead = limitLeader();
+        if (lead) { winLeg(lead, 'limit', null); return false; }
+        if (ptr.a <= limit) return false;
+        var tb = lastOf('tieBull', function (e) { return e.leg === li; });
+        if (!tb) { ask({ ask: 'tieBull', leg: li }); return true; }
+        winLeg(tb.winner === 'b' ? 'b' : 'a', 'bull', null);
+        return false;
+      }
       var legTurns = byLeg[li] || [];
       for (var ti = 0; ti < legTurns.length; ti++) {
         var t = legTurns[ti], v = t.versions[t.current];
@@ -1498,6 +1568,7 @@ if (typeof module === 'object' && module.exports) module.exports = DD_CASUAL_EN;
           } else {
             if (v.bust === true) {   // keyed as a bust (No score / the Bust prompt): 0, whatever score came with it
               view.bust = true; view.leftAfter = left[side2]; leg.turns.push(view); ptr[side2]++; nextSide = otherSide(side2);
+              if (atLimit()) break;
               continue;
             }
             var chk = totalCheck(left[side2], v.score, opened[side2], inRule);
@@ -1531,15 +1602,13 @@ if (typeof module === 'object' && module.exports) module.exports = DD_CASUAL_EN;
             ask({ ask: 'finishDart', leg: li, turnId: t.id, side: side2, finishDartChoices: finishDartChoices(view.scored) });
             break;
           }
-          leg.winner = side2; leg.finishDart = view.finishDart;
-          st.legsWon[side2]++;
-          if (st.legsWon[side2] >= toWin) st.winner = side2;
-        }
+          winLeg(side2, 'checkout', view.finishDart);
+        } else if (atLimit()) break;
       }
       if (stopped) break;
       if (!leg.winner) {
         var np = order[nextSide][ptr[nextSide] % order[nextSide].length];
-        ask({ ask: 'turn', leg: li, side: nextSide, player: np, left: game === 'x01' ? { a: left.a, b: left.b } : null, opened: game === 'x01' ? { a: opened.a, b: opened.b } : null, board: game === 'cricket' ? board : null });
+        ask({ ask: 'turn', leg: li, side: nextSide, player: np, turn: ptr[nextSide] + 1, limit: limit, extra: limit > 0 && ptr[nextSide] + 1 > limit, left: game === 'x01' ? { a: left.a, b: left.b } : null, opened: game === 'x01' ? { a: opened.a, b: opened.b } : null, board: game === 'cricket' ? board : null });
       }
     }
 
@@ -1594,6 +1663,8 @@ if (typeof module === 'object' && module.exports) module.exports = DD_CASUAL_EN;
         }
         if (leg.winner && t.checkout && t.finishDart) add(t.player, t.side, function (o) { o.legsWon++; });
       });
+      // a leg won on the turn limit or the tie bull has no finishing turn: it counts to the side (spec 2026-12-20)
+      if (leg.winner && leg.endedBy && leg.endedBy !== 'checkout') sideStats[leg.winner].legsWon++;
     });
     Object.keys(byPlayer).forEach(function (p) { finish(byPlayer[p]); });
     return { byPlayer: byPlayer, bySide: { a: finish(sideStats.a), b: finish(sideStats.b) } };
@@ -1629,6 +1700,12 @@ if (typeof module === 'object' && module.exports) module.exports = DD_CASUAL_EN;
   /* The picks on the setup screen as an engine format (spec 4.4). The opening bull has no coin flip: side 'a' is named as
      the first thrower, and the screen does not show who throws first. */
   function formatFor(picks) {
+    var f = baseFormat(picks), lim = Number(picks && picks.turnLimit);
+    // the optional turn limit (owner 2026-12-20): only the values the setup screen offers
+    if ([10, 15, 20, 25].indexOf(lim) >= 0) f.turnLimit = lim;
+    return f;
+  }
+  function baseFormat(picks) {
     var bestOf = Number(picks && picks.bestOf) || 5, game = picks && picks.game;
     if (game === 'cricket') return { game: 'cricket', bestOf: bestOf, bullFirst: 'first', decider: 'alternate' };
     if (game === 'choice') {
@@ -1703,6 +1780,11 @@ if (typeof module === 'object' && module.exports) module.exports = DD_CASUAL_EN;
       if (side !== 'a' && side !== 'b') return no('invalid');
       return add({ type: 'bull', leg: state().next.leg, winner: side });
     }
+    function tieBull(side) {
+      if (ask() !== 'tieBull') return no('nothing');
+      if (side !== 'a' && side !== 'b') return no('invalid');
+      return add({ type: 'tieBull', leg: state().next.leg, winner: side });
+    }
     function choice(pick, game) {
       if (ask() !== 'choice') return no('nothing');
       if ((pick !== 'start' && pick !== 'game') || (game !== 'x01' && game !== 'cricket')) return no('invalid');
@@ -1743,12 +1825,16 @@ if (typeof module === 'object' && module.exports) module.exports = DD_CASUAL_EN;
        play keeps no history, and the engine reads the latest one. */
     function undo() {
       if (pending || askBust) return cancelPending();
+      // a tie-bull pick is the last thing of its leg: taken back before its leg's turns (the bull is thrown again)
+      var last = events[events.length - 1];
+      if (last && last.type === 'tieBull') { events.pop(); st = null; return OK; }
       var n = state().next, leg = curLeg();
       if (n && !(leg && leg.turns.length)) {
         for (var i = events.length - 1; i >= 0; i--) {
           var e = events[i];
-          if (e.type !== 'bull' && e.type !== 'choice') continue;
-          if (e.leg === n.leg) { events.splice(i, 1); st = null; return OK; }
+          if (e.type !== 'bull' && e.type !== 'choice' && e.type !== 'tieBull') continue;
+          // this leg's bull or choice; or the tie-bull pick that ended the leg before (final review: never left behind)
+          if (e.type === 'tieBull' ? e.leg === n.leg - 1 : e.leg === n.leg) { events.splice(i, 1); st = null; return OK; }
           break;
         }
       }
@@ -1772,7 +1858,8 @@ if (typeof module === 'object' && module.exports) module.exports = DD_CASUAL_EN;
       if (change.finishDart !== undefined) e.finishDart = change.finishDart;
       e.seq = seq + 1; e.at = now();
       var before = state(), after = M.replay(format, players, events.concat([e]));
-      var upTo = before.next ? before.next.leg : before.legs.length;
+      // a finished match checks its final leg too: a leg won on the turn limit has no winning turn to protect it
+      var upTo = before.next && !before.winner ? before.next.leg : before.legs.length;
       for (var i = 0; i < upTo && i < before.legs.length; i++) {
         if (!after.legs[i] || after.legs[i].winner !== before.legs[i].winner) return no('changes_winner');
       }
@@ -1814,7 +1901,9 @@ if (typeof module === 'object' && module.exports) module.exports = DD_CASUAL_EN;
         l.turns.forEach(function (t) { if (t.side === l.winner) { dartsUsed += t.dartsUsed; if (t.checkout) fin = t; } });
         var fd = fin && fin.darts && fin.finishDart ? fin.darts[fin.finishDart - 1] : null;
         legs.push({ n: i + 1, winner: l.winner, game: l.game, finishDart: l.finishDart, finishScore: l.game === 'x01' && fin ? fin.scored : null,
-          finishNumber: l.game === 'cricket' && fd ? fd.n : null, darts: dartsUsed, choice: l.choice });
+          finishNumber: l.game === 'cricket' && fd ? fd.n : null, darts: dartsUsed, choice: l.choice, endedBy: l.endedBy || 'checkout',
+          leftAtEnd: l.endedBy === 'limit' && l.game === 'x01' ? leftOf(l, l.winner) : null,
+          pointsAtEnd: l.endedBy === 'limit' && l.game === 'cricket' ? boardOf(l).points[l.winner] : null });
       });
       return {
         ask: a, leg: n.leg !== undefined ? n.leg : null, game: leg ? leg.game : null, bestOf: M.normalizeFormat(format).bestOf,
@@ -1824,7 +1913,10 @@ if (typeof module === 'object' && module.exports) module.exports = DD_CASUAL_EN;
         pending: pending ? { score: pending.score, choices: pending.choices.slice() } : null, askBust: askBust,
         bull: a === 'bull' ? { leg: n.leg, side: n.side } : null,
         choice: a === 'choice' ? { leg: n.leg, by: n.choiceBy, firstThrower: s.openingBullLoser } : null,
-        winner: s.winner, legs: legs
+        winner: s.winner, legs: legs,
+        turnLimit: M.normalizeFormat(format).turnLimit,
+        limit: a === 'turn' && n.limit ? { turn: n.turn, of: n.limit, extra: !!n.extra } : null,
+        tieBull: a === 'tieBull' ? { leg: n.leg } : null
       };
     }
 
@@ -1838,7 +1930,7 @@ if (typeof module === 'object' && module.exports) module.exports = DD_CASUAL_EN;
         var r = hints ? M.checkoutHint(left) : null;
         return r && r.length <= dartsLeft ? r : null;
       },
-      bull: bull, choice: choice, total: total, bust: bust, confirmBust: confirmBust, darts: darts,
+      bull: bull, tieBull: tieBull, choice: choice, total: total, bust: bust, confirmBust: confirmBust, darts: darts,
       finishDart: finishDart, cancelPending: cancelPending, undo: undo, editTurn: editTurn
     };
   }
@@ -1955,6 +2047,10 @@ if (typeof module === 'object' && module.exports) module.exports = DD_CASUAL_EN;
       + rows + '</section>';
   }
 
+  /* The turn-limit counter (spec 2026-12-20): "TURN 3 OF 20", "EXTRA TURN" in sudden death, '' with no limit. */
+  function turnTag(v, w) { return !v.limit ? '' : v.limit.extra ? w.extraTurn : fmt(w.turnOf, { n: v.limit.turn, of: v.limit.of }); }
+  /* Who throws, with the counter first so a long name is cut, never the counter. */
+  function whoText(v, w, s) { var t = turnTag(v, w), n = fmt(w.toThrow, { name: up(v.sides[s].name) }); return t ? t + ' · ' + n : n; }
   /* The checkout route for the thrower, when hints are on (view.hint). */
   function hintLine(v) { return v.hint && v.hint.length ? '<div class="hint">' + esc(v.hint.join(' • ')) + '</div>' : ''; }
 
@@ -1966,7 +2062,7 @@ if (typeof module === 'object' && module.exports) module.exports = DD_CASUAL_EN;
     if (o.err) return '<section class="entry bad side-' + s + '"><span class="who">' + esc(up(v.sides[s].name)) + '</span><span class="val">' + esc(typed) + '</span><span class="lv">'
       + esc(o.words['err_' + o.err] || o.words.err_invalid) + '</span></section>';
     return '<section class="entry side-' + s + '"><span class="who">' + esc(up(v.sides[s].name)) + '</span><span class="val">' + esc(typed) + '</span><span class="lv">'
-      + (after !== null && after >= 0 ? esc(o.words.leaves) + ' <b>' + after + '</b>' : '') + '</span></section>';
+      + (after !== null && after >= 0 ? esc(o.words.leaves) + ' <b>' + after + '</b>' : typed ? '' : esc(turnTag(v, o.words))) + '</span></section>';
   }
 
   function totalPad(v, o) {
@@ -2032,7 +2128,7 @@ if (typeof module === 'object' && module.exports) module.exports = DD_CASUAL_EN;
   function dartsBar(o, noShown) {
     var w = o.words, cur = o.cur || [];
     return '<section class="dbar' + (noShown ? ' two' : '') + '"><button class="dk undo"' + act('undo') + '>' + ICON.undo + '<span>' + esc(w.undo) + '</span></button>'
-      + (noShown ? '' : '<div class="shown">' + esc(shown(cur, w)) + '</div>')
+      + (noShown ? '' : '<div class="shown">' + esc(!cur.length && o.turnTag ? o.turnTag : shown(cur, w)) + '</div>')
       + '<button class="red enter"' + act('enter') + (cur.length ? '' : ' disabled') + '>' + ICON.check + '<span>' + esc(w.enter) + '</span></button></section>';
   }
 
@@ -2047,7 +2143,7 @@ if (typeof module === 'object' && module.exports) module.exports = DD_CASUAL_EN;
       return '<div class="slot' + (i === cur.length ? ' now' : '') + '"><span>' + esc(fmt(w.dartN, { n: i + 1 })) + '</span><b>' + esc(dartName(cur[i], w)) + '</b></div>';
     }).join('');
     return '<section class="panel turnp"><div class="ttl">' + esc(w.thisTurn) + '</div>'
-      + '<div class="line"><span class="who">' + esc(fmt(w.toThrow, { name: up(v.sides[s].name) })) + '</span><span class="scored">' + esc(fmt(w.scoredSoFar, { n: scored })) + '</span><span class="after">' + (busted ? esc(w.bust) : esc(w.leftAfter) + ' ' + after) + '</span></div>'
+      + '<div class="line"><span class="who">' + esc(whoText(v, w, s)) + '</span><span class="scored">' + esc(fmt(w.scoredSoFar, { n: scored })) + '</span><span class="after">' + (busted ? esc(w.bust) : esc(w.leftAfter) + ' ' + after) + '</span></div>'
       + '<div class="slots">' + slots + '</div>' + hintLine(cur.length && o.hintFor ? { hint: o.hintFor(after, 3 - cur.length) } : v) + '</section>';
   }
   /* Upright Cricket's THIS TURN box (owner 2026-12-20): who throws and the three darts, under the names and scores. */
@@ -2057,7 +2153,7 @@ if (typeof module === 'object' && module.exports) module.exports = DD_CASUAL_EN;
       return '<div class="slot' + (i === cur.length ? ' now' : '') + '"><span>' + esc(fmt(w.dartN, { n: i + 1 })) + '</span><b>' + esc(dartName(cur[i], w)) + '</b></div>';
     }).join('');
     return '<section class="panel turnp cturnp"><div class="ttl">' + esc(w.thisTurn) + '</div>'
-      + '<div class="line"><span class="who">' + esc(fmt(w.toThrow, { name: up(v.sides[v.throwing].name) })) + '</span></div>'
+      + '<div class="line"><span class="who">' + esc(whoText(v, w, v.throwing)) + '</span></div>'
       + '<div class="slots">' + slots + '</div></section>';
   }
   function multsRow(o) {
@@ -2140,6 +2236,15 @@ if (typeof module === 'object' && module.exports) module.exports = DD_CASUAL_EN;
       + '<section class="panel bullp"><div class="tg">' + ICON.target + '</div><div class="bt"><h3>' + esc(w.bullThrow) + '</h3><h4>'
       + esc(fmt(w.throwsFirst, { name: v.sides[s].name })) + '</h4><p>' + esc(w.lostOpening) + '</p></div></section>',
       bullButtons(v, o, choiceDecider ? w.chooses : fmt(w.startsLeg, { n: v.bull.leg + 1 })) + undoRow(o)];
+  }
+  /* Level after the extra turns under a turn limit (owner 2026-12-20): nearest to the bull wins the leg. */
+  function tieBullScreen(v, o) {
+    var w = o.words;
+    return ['<section class="decp"><div><span class="pill gold">' + esc(w.suddenDeath) + '</span><h2>' + esc(fmt(w.bullForLeg, { n: v.tieBull.leg + 1 })) + '</h2></div>' + legsBox(v, o) + '</section>'
+      + '<section class="panel bullp"><div class="tg">' + ICON.target + '</div><div class="bt"><h3>' + esc(w.bullThrow) + '</h3><h4>' + esc(w.tieBullTitle) + '</h4></div></section>',
+      '<div class="closest">' + esc(w.whoClosest) + '</div><div class="bbtns">' + ['a', 'b'].map(function (x) {
+        return '<button class="bb side-' + x + '"' + act('tieBull', x) + '><b>' + esc(v.sides[x].name) + '</b><span>' + esc(fmt(w.winsLeg, { n: v.tieBull.leg + 1 })) + '</span></button>';
+      }).join('') + '</div>' + undoRow(o)];
   }
   /* The deciding leg set to Choice (approved 06c): three steps, then the closest picks "I'll start the leg" or "I'll pick
      the game", and the game is tapped below; the confirm pop-up (06d) comes up once both are picked. */
@@ -2280,7 +2385,8 @@ if (typeof module === 'object' && module.exports) module.exports = DD_CASUAL_EN;
   function summary(v, o) {
     var w = o.words, win = v.winner, run = other(win);
     function best(s) {
-      var d = v.legs.filter(function (l) { return l.winner === s; }).map(function (l) { return l.darts; });
+      // best leg: legs finished on a checkout only (a leg won on the turn limit or the bull is not a best leg)
+      var d = v.legs.filter(function (l) { return l.winner === s && (!l.endedBy || l.endedBy === 'checkout'); }).map(function (l) { return l.darts; });
       return d.length ? Math.min.apply(null, d) : null;
     }
     function card(s, cls, label) {
@@ -2294,7 +2400,8 @@ if (typeof module === 'object' && module.exports) module.exports = DD_CASUAL_EN;
     }
     var rows = v.legs.map(function (l) {
       var nth = w['nth' + l.finishDart] || '';
-      var fin = l.game === 'cricket' ? fmt(w.finishCricket, { nth: nth, number: l.finishNumber === 25 ? w.bullName : l.finishNumber })
+      var fin = l.endedBy === 'bull' ? w.finishBull : l.endedBy === 'limit' ? (l.game === 'cricket' ? fmt(w.finishLimitCricket, { pts: l.pointsAtEnd }) : fmt(w.finishLimitX01, { left: l.leftAtEnd }))
+        : l.game === 'cricket' ? fmt(w.finishCricket, { nth: nth, number: l.finishNumber === 25 ? w.bullName : l.finishNumber })
         : fmt(w.finishX01, { nth: nth, score: l.finishScore });
       return '<div class="lrow"><span>' + l.n + '</span><span>' + esc(v.sides[l.winner].name) + '</span><span>' + esc(l.game === 'cricket' ? w.gameNameCricket : w.gameNameX01)
         + '</span><span>' + esc(fin) + '</span><span>' + l.darts + '</span></div>';
@@ -2332,8 +2439,8 @@ if (typeof module === 'object' && module.exports) module.exports = DD_CASUAL_EN;
       hd = Object.assign({}, o, { pill: null });
       body = summary(v, o);
       wide = !!o.wide; cw = wide && !!o.compactWide;
-    } else if (v.ask === 'bull' || v.ask === 'choice') {
-      var bp = v.ask === 'choice' ? choiceScreen(v, o) : v.bull.leg === 0 ? openingBull(v, o) : decidingBull(v, o, true);
+    } else if (v.ask === 'bull' || v.ask === 'choice' || v.ask === 'tieBull') {
+      var bp = v.ask === 'tieBull' ? tieBullScreen(v, o) : v.ask === 'choice' ? choiceScreen(v, o) : v.bull.leg === 0 ? openingBull(v, o) : decidingBull(v, o, true);
       wide = !!o.wide; cw = wide && !!o.compactWide;
       body = wide ? '<div class="wl">' + (cw ? header(o, true) : '') + bp[0] + '</div><div class="wr">' + bp[1] + '</div>' : bp[0] + bp[1];
       if (bp[2]) pops = bp[2];
@@ -2343,6 +2450,7 @@ if (typeof module === 'object' && module.exports) module.exports = DD_CASUAL_EN;
       // keys on the right have the whole height (owner 2026-11-07).
       wide = !!o.wide; cw = wide && !!o.compactWide;
       var easy = (o.mode || 'total') === 'darts';
+      o.turnTag = turnTag(v, o.words);
       var upCricket = v.game === 'cricket' && !wide;
       var parts = v.game === 'cricket' ? cricketParts(v, upCricket ? Object.assign({}, o, { cricketTurnBox: true }) : o, cw).reverse()
         : cw ? (easy ? x01DartsCompact(v, o) : totalPadCompact(v, o))
@@ -2432,6 +2540,8 @@ if (typeof module === 'object' && module.exports) module.exports = DD_CASUAL_EN;
       if (ui.popup && (ui.popup.kind === 'turns' || ui.popup.kind === 'edit')) o.turns = match.legTurns(ui.popup.leg);
       root.innerHTML = render(v, o);
       fit(root.firstChild);
+      shrinkLine(root.querySelector('.dds-hd .t3'), 17, 11);
+      shrinkLine(root.querySelector('.dds-hd.slim .t1'), 21, 14);
       if (opts.onDraw) opts.onDraw({ key: screenKey(), midTurn: ui.cur.length > 0 || ui.typed !== '', popup: ui.popup ? ui.popup.kind : null });
     }
     /* Which screen is showing, for Help's topic and the first-time tips. A pop-up wins over the screen under it. */
@@ -2442,7 +2552,7 @@ if (typeof module === 'object' && module.exports) module.exports = DD_CASUAL_EN;
       if (v.pending) return 'checkout';
       if (v.askBust) return 'bust';
       if (v.winner) return 'over';
-      if (v.ask === 'bull') return 'bull';
+      if (v.ask === 'bull' || v.ask === 'tieBull') return 'bull';
       if (v.ask === 'choice') return 'choice';
       if (v.game === 'cricket') return 'cricket';
       return mode === 'darts' ? 'easy' : 'normal';
@@ -2493,6 +2603,7 @@ if (typeof module === 'object' && module.exports) module.exports = DD_CASUAL_EN;
         case 'miss': if (ui.cur.length < 3) { ui.cur.push({ n: 0, m: 0 }); ui.mult = 1; } break;
         case 'enter': if (ui.cur.length && match.darts(ui.cur).ok) ui.cur = []; break;
         case 'bull': match.bull(val); break;
+        case 'tieBull': match.tieBull(val); break;
         case 'cpick': ui.choicePick = val; break;
         case 'cgame': ui.choiceGame = val; break;
         case 'cchange': ui.choicePick = null; ui.choiceGame = null; break;
@@ -2582,7 +2693,14 @@ if (typeof module === 'object' && module.exports) module.exports = DD_CASUAL_EN;
     return { refresh: refresh, act: handle, setMatch: function (m) { match = m; ui = { typed: '', cur: [], mult: 1, popup: null, asked: null, choicePick: null, choiceGame: null }; match.setHints && match.setHints(hints); refresh(); } };
   }
 
-  return { esc: esc, fmt: fmt, render: render, mount: mount, fit: fit, isWide: isWide, isCompactWide: isCompactWide, turnsPerPage: turnsPerPage, dartName: dartName, QUICK: QUICK, ICON: ICON, other: other };
+  /* A header game line too long for its space (Choice best of 9 with a turn limit, longer BM words) shrinks its text
+     1 px at a time down to minPx instead of being cut with "…" (owner 2026-12-20). */
+  function shrinkLine(el, fromPx, minPx) {
+    if (!el || !(el.scrollWidth > el.clientWidth + 1)) return;
+    var px = fromPx;
+    while (px > minPx && el.scrollWidth > el.clientWidth + 1) { px -= 1; el.style.fontSize = px + 'px'; }
+  }
+  return { esc: esc, fmt: fmt, render: render, mount: mount, fit: fit, shrinkLine: shrinkLine, isWide: isWide, isCompactWide: isCompactWide, turnsPerPage: turnsPerPage, dartName: dartName, QUICK: QUICK, ICON: ICON, other: other };
 });
 </script>
 <script>
@@ -2619,7 +2737,8 @@ var DD_HELP_EN = {
       '501: each player starts on 501 and must finish on a double.',
       'Cricket: close 20 to 15 and the bull, and score points on numbers your opponent hasn’t closed.',
       'Choice: each leg is 501 or Cricket, set below the best-of buttons.',
-      'Best of: the first to win more than half the legs wins the match.'
+      'Best of: the first to win more than half the legs wins the match.',
+      "Turn limit: pick 10–25 turns each. When it's reached, the lower 501 score (or more Cricket points) wins the leg; if level, one extra turn each, then nearest to the bull."
     ] },
     { id: 'bull', title: 'The bull throw', related: ['first', 'choice'], body: [
       'Before leg 1, each player throws one dart at the bull.',
@@ -2929,7 +3048,7 @@ if (typeof module === 'object' && module.exports) module.exports = DD_HELP_EN;
       h2h[s] = { avg3: stats[s].avg3, first9: stats[s].first9, mpr: stats[s].mpr, marks: stats[s].cricketDarts ? stats[s].marks : null,
         t180: stats[s].darts ? 0 : null, hiOut: null, bestLeg: null };
     });
-    var legs = [];
+    var legs = [], vlegs = match.view().legs || [];
     st.legs.forEach(function (l, i) {
       if (!l.winner) return;
       var acc = { a: { pts: 0, darts: 0 }, b: { pts: 0, darts: 0 } }, fin = null;
@@ -2947,14 +3066,17 @@ if (typeof module === 'object' && module.exports) module.exports = DD_HELP_EN;
       });
       var w = l.winner, darts = acc[w].darts;
       // Best leg is a 501 figure (spec): a Cricket leg's darts aren't comparable
-      if (l.game !== 'cricket' && (h2h[w].bestLeg === null || darts < h2h[w].bestLeg)) h2h[w].bestLeg = darts;
+      // ... and only a leg finished on a checkout (a turn-limit or tie-bull leg is not a best leg, spec 2026-12-20)
+      var ended = l.endedBy || 'checkout', vl = vlegs.filter(function (x) { return x.n === i + 1; })[0] || {};
+      if (l.game !== 'cricket' && ended === 'checkout' && (h2h[w].bestLeg === null || darts < h2h[w].bestLeg)) h2h[w].bestLeg = darts;
       var fd = fin && fin.darts && fin.finishDart ? fin.darts[fin.finishDart - 1] : null;
       if (l.game !== 'cricket' && fin && (h2h[w].hiOut === null || fin.scored > h2h[w].hiOut)) h2h[w].hiOut = fin.scored;
       legs.push({ n: i + 1, game: l.game, winner: w, darts: darts, fig: fig,
-        finish: { score: l.game !== 'cricket' && fin ? fin.scored : null, number: l.game === 'cricket' && fd ? fd.n : null, dart: l.finishDart } });
+        finish: { score: l.game !== 'cricket' && fin ? fin.scored : null, number: l.game === 'cricket' && fd ? fd.n : null, dart: l.finishDart,
+          endedBy: ended, left: ended === 'limit' && l.game !== 'cricket' ? vl.leftAtEnd : null, points: ended === 'limit' && l.game === 'cricket' ? vl.pointsAtEnd : null } });
     });
     var game = picks.game === 'choice' ? 'choice' : picks.game === 'cricket' ? 'cricket' : 'x01';
-    return { date: ymd(opts.now || new Date()), game: game, bestOf: picks.bestOf || legs.length, names: { a: names.a, b: names.b },
+    return { date: ymd(opts.now || new Date()), game: game, bestOf: picks.bestOf || legs.length, turnLimit: Number(picks.turnLimit) || 0, names: { a: names.a, b: names.b },
       winner: st.winner || null, legsWon: { a: st.legsWon.a, b: st.legsWon.b }, h2h: h2h, legs: legs };
   }
 
@@ -2969,12 +3091,14 @@ if (typeof module === 'object' && module.exports) module.exports = DD_HELP_EN;
     var p = String(d.date).split('-'), m = MONTHS[w.lang === 'ms' ? 'ms' : 'en'];
     return Number(p[2]) + ' ' + m[Number(p[1]) - 1] + ' ' + p[0];
   }
-  function gameLine(d, w) { return fmt(w['line3' + d.game + (d.bestOf === 1 ? 'one' : '')], { n: d.bestOf }); }
+  function gameLine(d, w) { return fmt(w['line3' + d.game + (d.bestOf === 1 ? 'one' : '')], { n: d.bestOf }) + (d.turnLimit ? ' • ' + fmt(w.line3Turns, { n: d.turnLimit }) : ''); }
   function gameName(d, w) { return d.game === 'cricket' ? w.gameNameCricket : d.game === 'choice' ? '501 / ' + w.gameNameCricket : w.gameNameX01; }
   function winnerOf(d) { return d.winner || (d.legsWon.b > d.legsWon.a ? 'b' : 'a'); }
   function scoreText(d) { var win = winnerOf(d); return d.legsWon[win] + '–' + d.legsWon[other(win)]; }
   function finishText(l, w) {
     var nth = w['nth' + l.finish.dart] || '';
+    if (l.finish.endedBy === 'bull') return w.finishBull;
+    if (l.finish.endedBy === 'limit') return l.game === 'cricket' ? fmt(w.finishLimitCricket, { pts: l.finish.points }) : fmt(w.finishLimitX01, { left: l.finish.left });
     if (l.game === 'cricket') return l.finish.number === 25 ? fmt(w.cardBull, { nth: nth }) : fmt(w.cardNumber, { number: l.finish.number, nth: nth });
     return fmt(w.cardOut, { score: l.finish.score });
   }
@@ -3200,7 +3324,7 @@ if (typeof module === 'object' && module.exports) module.exports = DD_HELP_EN;
   else root.DDCasual = factory();
 })(typeof self !== 'undefined' ? self : this, function () {
   var KEY = 'dd-casual-v1', PREFS = 'dd-casual-prefs';
-  var GAMES = ['501', 'cricket', 'choice'], BESTS = [1, 3, 5, 7, 9];
+  var GAMES = ['501', 'cricket', 'choice'], BESTS = [1, 3, 5, 7, 9], LIMITS = [0, 10, 15, 20, 25];
   function g() { return typeof self !== 'undefined' ? self : global; }
   function Scoring() { return g().DDScoring; }
   function Screens() { return g().DDScreens; }
@@ -3221,7 +3345,9 @@ if (typeof module === 'object' && module.exports) module.exports = DD_HELP_EN;
     return {
       a: typeof p.a === 'string' ? p.a.slice(0, 20) : '', b: typeof p.b === 'string' ? p.b.slice(0, 20) : '',
       game: GAMES.indexOf(p.game) >= 0 ? p.game : '501', bestOf: BESTS.indexOf(Number(p.bestOf)) >= 0 ? Number(p.bestOf) : 5,
-      legs: legs
+      legs: legs,
+      // the optional turn limit per leg (owner 2026-12-20): Off by default
+      turnLimit: LIMITS.indexOf(Number(p.turnLimit)) >= 0 ? Number(p.turnLimit) : 0
     };
   }
   function save(storage, data) { try { storage.setItem(KEY, JSON.stringify(data)); } catch (e) { /* private mode: play on */ } }
@@ -3241,11 +3367,14 @@ if (typeof module === 'object' && module.exports) module.exports = DD_HELP_EN;
 
   function names(picks) { return { a: picks.a.trim(), b: picks.b.trim() }; }
   function matchFrom(data, hints) {
-    return Scoring().create({ format: Scoring().formatFor({ game: data.picks.game, bestOf: data.picks.bestOf, legs: data.picks.legs }), names: names(data.picks), events: data.events || [], hints: !!hints });
+    return Scoring().create({ format: Scoring().formatFor({ game: data.picks.game, bestOf: data.picks.bestOf, legs: data.picks.legs, turnLimit: data.picks.turnLimit }), names: names(data.picks), events: data.events || [], hints: !!hints });
   }
   function headerFor(picks, w) {
     var key = 'line3' + (picks.game === '501' ? 'x01' : picks.game) + (picks.bestOf === 1 ? 'one' : '');
-    return { title: w.appName, line2: w.casualPlay, line3: Screens().fmt(w[key], { n: picks.bestOf }) };
+    // with a turn limit, DOUBLE OUT gives way to "20 TURNS" so the line fits an upright phone's header (spec example)
+    var line3 = Screens().fmt(w[key], { n: picks.bestOf });
+    if (picks.turnLimit) line3 = line3.replace(/\s*•\s*DOUBLE OUT$/, '') + ' • ' + Screens().fmt(w.line3Turns, { n: picks.turnLimit });
+    return { title: w.appName, line2: w.casualPlay, line3: line3 };
   }
 
   /* ---------- logged in ---------- */
@@ -3325,6 +3454,9 @@ if (typeof module === 'object' && module.exports) module.exports = DD_HELP_EN;
     var bests = BESTS.map(function (n) {
       return '<button class="opt' + (picks.bestOf === n ? ' on' : '') + '" data-cs="best" data-v="' + n + '"><b>' + n + '</b><span>' + esc(n === 1 ? w.leg1 : w.legsN) + '</span></button>';
     }).join('');
+    var limits = '<h3 class="limh">' + esc(w.turnLimit) + ' <span>' + esc(w.turnsEach) + '</span></h3><div class="limits">' + LIMITS.map(function (n) {
+      return '<button class="opt' + ((picks.turnLimit || 0) === n ? ' on' : '') + '" data-cs="limit" data-v="' + n + '"><b>' + esc(n ? String(n) : w.limitOff) + '</b></button>';
+    }).join('') + '</div>';
     // Choice: pick 501 or Cricket for every leg but the last, which is always the Choice leg (owner 2026-11-04). Every leg
     // shows both games as a small switch, the lit one is its game (owner 2026-12-19: a tap-to-flip tile did not say
     // what a tap did).
@@ -3349,7 +3481,7 @@ if (typeof module === 'object' && module.exports) module.exports = DD_HELP_EN;
     var head = '<header class="dds-hd' + (help ? ' hq' : '') + '"><span></span><div class="ttl"><div class="t1">' + esc(w.appName) + '</div><div class="t2">' + esc(w.casualPlay) + '</div></div>'
       + (help ? '<div class="rt"><button class="ic helpq" data-cs="help" aria-label="' + esc(w.help) + '">?</button></div>' : '<span></span>') + '</header>';
     var players = me ? renderPlayers(me, w) : '<h3>' + esc(w.players) + '</h3>' + name('csA', 'a', picks.a, w.player1) + name('csB', 'b', picks.b, w.player2);
-    var choose = '<h3>' + esc(w.game) + '</h3><div class="games">' + games + '</div><h3>' + esc(w.bestOf) + '</h3><div class="bests">' + bests + '</div>' + legs;
+    var choose = '<h3>' + esc(w.game) + '</h3><div class="games">' + games + '</div><h3>' + esc(w.bestOf) + '</h3><div class="bests">' + bests + '</div>' + (Screens().isWide() ? '' : limits) + legs;
     var end = '<p class="first">' + esc(picks.bestOf === 1 ? w.firstTo1 : fmt(w.firstTo, { n: Math.floor(picks.bestOf / 2) + 1 })) + '</p>'
       + '<p class="cserr"></p><p class="nextb">' + esc(w.nextBull) + '</p>'
       + '<button class="red go" data-cs="start">' + esc(w.startGame) + '</button>';
@@ -3357,7 +3489,7 @@ if (typeof module === 'object' && module.exports) module.exports = DD_HELP_EN;
     // A wide window (a tablet or phone on its side) has two columns: the players and Start left, the picks right
     // (owner 2026-12-19), so setup never scrolls and Start is always on screen.
     if (Screens().isWide()) {
-      return '<div class="' + cls + ' wide csw' + (Screens().isCompactWide() ? ' cw' : '') + '"><div class="wl">' + head + players + end + '</div><div class="wr">' + choose + '</div></div>';
+      return '<div class="' + cls + ' wide csw' + (Screens().isCompactWide() ? ' cw' : '') + '"><div class="wl">' + head + players + limits + end + '</div><div class="wr">' + choose + '</div></div>';
     }
     return '<div class="' + cls + '">' + head + players + choose + end + '</div>';
   }
@@ -3447,7 +3579,7 @@ if (typeof module === 'object' && module.exports) module.exports = DD_HELP_EN;
        Share menu at once (some phones refuse a share that starts after a wait). */
     function Share() { return g().DDShare || null; }
     var card = null;
-    function cardData() { return Share().cardData(match, { now: new Date(), picks: { game: data.picks.game, bestOf: data.picks.bestOf } }); }
+    function cardData() { return Share().cardData(match, { now: new Date(), picks: { game: data.picks.game, bestOf: data.picks.bestOf, turnLimit: data.picks.turnLimit } }); }
     function prepCard() {
       var sh = Share();
       if (!sh || !match || !match.view().winner) { card = null; return; }
@@ -3476,6 +3608,7 @@ if (typeof module === 'object' && module.exports) module.exports = DD_HELP_EN;
     }
     function showGame() {
       hideTip();
+      ftShown = {}; dropBox();   // each game gets its own FINAL TURN reminders (final review)
       match = matchFrom(data, prefs.hints);
       root.innerHTML = '<div class="cg"></div>';
       mopts = {
@@ -3486,11 +3619,13 @@ if (typeof module === 'object' && module.exports) module.exports = DD_HELP_EN;
         onPrefs: function (p) { prefs = { mode: p.mode, hints: p.hints }; try { storage.setItem(PREFS, JSON.stringify(prefs)); } catch (e) { /* play on */ } },
         onAction: action
       };
+      mopts.onDraw = limitBox;
       if (hw) {
         mopts.onHelp = openHelp;
         mopts.onTipsAgain = function () { Help.resetTips(storage); };
         // The turns list is drawn as a pop-up but is a screen of its own, with its own tip.
         mopts.onDraw = function (d) {
+          limitBox(d);
           if (d.midTurn || (d.popup && d.popup !== 'turns')) { hideTip(); return; }
           showTip(d.key);
         };
@@ -3501,6 +3636,42 @@ if (typeof module === 'object' && module.exports) module.exports = DD_HELP_EN;
       card = null; prepCard();
       // Reopened at the result: a game not sent yet, or still waiting, is sent now (the server stores an id once).
       if (!data.save || data.save === 'queued' || data.save === 'relogin') over();
+    }
+    /* The red FINAL TURN / SUDDEN DEATH box (owner 2026-12-20): across the screen for 2 s, then it fades. Once per
+       player's turn; never over a pop-up or Help; outside the game screen so its size never changes. */
+    var later = opts.later || function (f, ms) { return setTimeout(f, ms); };
+    var ftShown = {}, ftEl = null;
+    function dropBox() { if (ftEl && ftEl.parentNode) ftEl.parentNode.removeChild(ftEl); ftEl = null; }
+    function limitBox(d) {
+      if (d.popup || (Help && Help.isOpen && Help.isOpen())) { dropBox(); return; }
+      var v = match && match.view();
+      if (!v || v.ask !== 'turn' || !v.limit || !(v.limit.extra || v.limit.turn === v.limit.of) || !doc) return;
+      var k = v.legs.length + ':' + v.throwing + ':' + v.limit.turn;
+      if (ftShown[k]) return;
+      ftShown[k] = true;
+      dropBox();
+      var el = doc.createElement('div');
+      el.className = 'dds-ft' + (v.limit.extra ? ' sd' : '');
+      el.setAttribute('role', 'status');
+      var big = v.limit.extra ? w.suddenDeath : w.finalTurn;
+      var sub = v.limit.extra ? w.suddenDeathSub : Screens().fmt(w.finalTurnSub, { name: v.sides[v.throwing].name.toUpperCase(), n: v.limit.turn, of: v.limit.of });
+      el.innerHTML = '<b>' + Screens().esc(big) + '</b><span>' + Screens().esc(sub) + '</span>';
+      root.appendChild(el); ftEl = el;
+      fitBox(el);
+      later(function () {
+        if (ftEl !== el) return;
+        el.classList.add('out');
+        later(function () { if (ftEl === el) dropBox(); }, 300);
+      }, 2000);
+    }
+    // Both lines stay on one line: shrink in 2 px steps until they fit the window (never wrap).
+    function fitBox(el) {
+      var win = helpWin; if (!win || !win.innerWidth || !el.getBoundingClientRect || !win.getComputedStyle) return;
+      ['b', 'span'].forEach(function (sel) {
+        var t = el.querySelector(sel); if (!t) return;
+        var px = parseFloat(win.getComputedStyle(t).fontSize) || 0;
+        while (px > 12 && t.getBoundingClientRect().width > win.innerWidth - 40) { px -= 2; t.style.fontSize = px + 'px'; }
+      });
     }
     function action(a) {
       var v = match.view();
@@ -3537,7 +3708,7 @@ if (typeof module === 'object' && module.exports) module.exports = DD_HELP_EN;
     }
     function bodyFor(id) {
       return {
-        id: id, format: Scoring().formatFor({ game: data.picks.game, bestOf: data.picks.bestOf, legs: data.picks.legs }), events: match.events(),
+        id: id, format: Scoring().formatFor({ game: data.picks.game, bestOf: data.picks.bestOf, legs: data.picks.legs, turnLimit: data.picks.turnLimit }), events: match.events(),
         playedAt: data.playedAt, sideA: { me: true }, sideB: data.opp.guest ? { guest: data.opp.name } : { friendshipId: data.opp.id }
       };
     }
@@ -3642,6 +3813,7 @@ if (typeof module === 'object' && module.exports) module.exports = DD_HELP_EN;
       var k = el.getAttribute('data-cs'), val = el.getAttribute('data-v');
       if (k === 'game') { data.picks.game = val; keep(); showSetup(); }
       else if (k === 'best') { data.picks.bestOf = Number(val); keep(); showSetup(); }
+      else if (k === 'limit') { data.picks.turnLimit = Number(val) || 0; keep(); showSetup(); }
       else if (k === 'leg') { var p = String(val).split(':'); data.picks.legs[Number(p[0])] = p[1]; keep(); showSetup(); }
       else if (k === 'opp' && player) openChooser();
       else if (k === 'help') openHelp('setup');

@@ -349,3 +349,55 @@ test('61st save in an hour → 429', async () => {
   db.advance(60 * 60 * 1000 + 1);
   assert.equal((await save(late)).statusCode, 200);
 });
+
+// ---- turn limit (docs/superpowers/specs/2026-12-20-turn-limit-design.md) ----
+// A best-of-1 game under a turn limit: ten turns each, Ana (a) left on aLeft, Bo (b) on bLeft; then `more` taps.
+function limited(game, limit, aLeft, bLeft, more) {
+  const m = S.create({ format: S.formatFor({ game, bestOf: 1, turnLimit: limit }), names: { a: 'Ana', b: 'Bo' } });
+  m.bull('a');
+  if (game === 'cricket') {
+    const T = (n, mm) => ({ n, m: mm }), MISS = T(0, 0);
+    m.darts([T(20, 3), T(20, 2), MISS]); m.darts([MISS, MISS, MISS]);
+    for (let i = 0; i < limit - 1; i++) { m.darts([MISS, MISS, MISS]); m.darts([MISS, MISS, MISS]); }
+  } else {
+    for (let i = 0; i < limit; i++) { m.total(i === limit - 1 ? 501 - 45 * (limit - 1) - aLeft : 45); m.total(i === limit - 1 ? 501 - 45 * (limit - 1) - bLeft : 45); }
+  }
+  if (more) more(m);
+  return { format: m.format(), events: m.events(), m };
+}
+const limitedBody = (g) => ({ id: uid(), format: g.format, events: g.events, playedAt: new Date().toISOString(), sideA: { me: true }, sideB: { guest: 'Bo' } });
+
+test('turn limit: a 501 game won on the limit saves with the same winner', async () => {
+  const g = limited('501', 10, 40, 72);
+  assert.equal(g.format.turnLimit, 10);
+  const b = limitedBody(g);
+  const r = await save(b);
+  assert.deepEqual(r.body, { saved: { me: 'saved', friend: null } });
+  assert.equal(db.rows.casual_games[0].winner, 'a');
+  assert.equal(db.rows.casual_games[0].format.turnLimit, 10);
+  assert.equal(rowsFor(b.id)[0].won, true);
+});
+
+test('turn limit: a cricket game won on the limit saves with the leg counted', async () => {
+  const b = limitedBody(limited('cricket', 10));
+  const r = await save(b);
+  assert.deepEqual(r.body, { saved: { me: 'saved', friend: null } });
+  assert.equal(rowsFor(b.id)[0].stats.cricket.legsWon, 1);
+});
+
+test('turn limit: a game decided by the tie bull saves (the tieBull event is kept)', async () => {
+  const g = limited('501', 10, 2, 2, (m) => { m.bust(); m.bust(); m.tieBull('b'); });
+  const b = limitedBody(g);
+  const r = await save(b);
+  assert.deepEqual(r.body, { saved: { me: 'saved', friend: null } });
+  assert.equal(db.rows.casual_games[0].winner, 'b');
+  assert.ok(db.rows.casual_games[0].events.some((e) => e.type === 'tieBull' && e.winner === 'b' && e.leg === 0));
+});
+
+test('turn limit: a limit the setup screen does not offer is read as no limit', async () => {
+  const g = finished501();
+  const b = Object.assign(body({ guest: 'Bo' }), { format: Object.assign({}, g.format, { turnLimit: 7 }) });
+  const r = await save(b);
+  assert.deepEqual(r.body, { saved: { me: 'saved', friend: null } });
+  assert.equal(db.rows.casual_games[0].format.turnLimit, 0);
+});
